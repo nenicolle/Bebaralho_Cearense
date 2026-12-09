@@ -20,6 +20,7 @@ class PartidaController {
   final CartaProvider catalogo;
   final ConfiguracaoPartida configuracao;
   final String baralhoId;
+  final bool usaCoins;
   final SorteadorController sorteador;
   final EfeitosController efeitos = EfeitosController();
   late TurnosController turnos;
@@ -36,9 +37,14 @@ class PartidaController {
       required List<String> cartas,
       bool embaralhar = true,
       SorteadorController? sorteador})
-      : sorteador = sorteador ?? SorteadorController(catalogo: catalogo) {
-    this.sorteador.trocarBaralho(baralhoId);
-    this.sorteador.selecionarIds(cartas, embaralhar: embaralhar);
+      : usaCoins = baralhoId == 'hipoteticamente',
+        sorteador = sorteador ?? SorteadorController(catalogo: catalogo) {
+    if (baralhoId == SorteadorController.idMistura) {
+      this.sorteador.selecionarMistura(cartas, embaralhar: embaralhar);
+    } else {
+      this.sorteador.trocarBaralho(baralhoId);
+      this.sorteador.selecionarIds(cartas, embaralhar: embaralhar);
+    }
     _novoEstado();
   }
   String _id(String prefixo) => '${prefixo}_${_sequencia++}';
@@ -143,7 +149,7 @@ class PartidaController {
                   !efeitos.estaImune(estado, jogador.id))
               .map((jogador) => jogador.id)
               .toList();
-          if (elegiveis.isEmpty) {
+          if (elegiveis.isEmpty && !regra.marcado('permitir_beber')) {
             aplicacao.escolhas[regra.texto('chave', 'alvo')] = [];
             estado.avisos.add('Não há jogadores elegíveis para esta escolha.');
           } else {
@@ -260,6 +266,18 @@ class PartidaController {
 
   bool responder(String decisaoId, String opcaoId) {
     final decisao = estado.decisaoPendente;
+    if (!estado.encerrada &&
+        decisao != null &&
+        decisao.id == decisaoId &&
+        decisao.regra.tipo == TipoRegra.escolherJogadores &&
+        decisao.regra.marcado('permitir_beber') &&
+        opcaoId == 'beber') {
+      decisao.escolhas[decisao.regra.texto('chave', 'alvo')] = [];
+      estado.decisaoPendente = null;
+      _aplicacaoPendente = null;
+      _processarFila();
+      return true;
+    }
     if (estado.encerrada ||
         decisao == null ||
         decisao.id != decisaoId ||
@@ -293,6 +311,11 @@ class PartidaController {
       return false;
     }
     decisao.escolhas[decisao.regra.texto('chave', 'alvo')] = List.of(jogadores);
+    final aplicacao = _aplicacaoPendente!;
+    for (final regra in decisao.regra.aoEscolher.reversed) {
+      _fila.addFirst(_AplicacaoRegra(
+          regra, aplicacao.carta, aplicacao.jogadorId, aplicacao.escolhas));
+    }
     estado.decisaoPendente = null;
     _aplicacaoPendente = null;
     _processarFila();
@@ -363,7 +386,7 @@ class PartidaController {
   }
 
   void _verificarVitoria() {
-    if (baralhoId != 'hipoteticamente') return;
+    if (!usaCoins) return;
     final vencedores =
         estado.coins.entries.where((entrada) => entrada.value >= 7);
     if (vencedores.isNotEmpty) {
@@ -450,16 +473,30 @@ class PartidaController {
 
   bool adicionarJogador(Jogador jogador) {
     if (estado.encerrada ||
-        baralhoId == 'hipoteticamente' ||
-        estado.jogadores.length >= 5 ||
-        estado.coins.containsKey(jogador.id) ||
-        estado.decisaoPendente != null) {
+        usaCoins ||
+        estado.jogadores.length >= 6 ||
+        estado.coins.containsKey(jogador.id)) {
       return false;
     }
     estado.jogadores.add(jogador);
     estado.roda.add(jogador.id);
     turnos.ordem.add(jogador.id);
     estado.coins[jogador.id] = 0;
+    return true;
+  }
+
+  bool editarJogador(String identificador, {String? nome, String? avatar}) {
+    final nomeEditado = nome?.trim();
+    if (estado.encerrada || nomeEditado == '' || avatar == '') return false;
+    final indice =
+        estado.jogadores.indexWhere((jogador) => jogador.id == identificador);
+    if (indice < 0) return false;
+    final jogador = estado.jogadores[indice];
+    final editado = jogador.copiarCom(nome: nomeEditado, avatar: avatar);
+    if (editado.nome == jogador.nome && editado.avatar == jogador.avatar) {
+      return false;
+    }
+    estado.jogadores[indice] = editado;
     return true;
   }
 

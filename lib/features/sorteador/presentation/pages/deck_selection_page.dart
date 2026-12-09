@@ -1,4 +1,5 @@
 import 'package:bebaralho/core/theme/theme.dart';
+import 'package:bebaralho/core/tutorial_pagina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:bebaralho/features/sorteador/controller/sorteador_provider.dart';
@@ -62,7 +63,7 @@ class _DeckSelectionPageState extends State<DeckSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final pagina = Scaffold(
       backgroundColor: PaletaAplicativo.fundo,
       appBar: AppBar(
         title: const Text('Escolher cartas'),
@@ -94,6 +95,7 @@ class _DeckSelectionPageState extends State<DeckSelectionPage> {
           ),
           Expanded(
             child: GridView.builder(
+              key: const ValueKey('grade_editar_baralho'),
               padding: const EdgeInsets.all(16),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
@@ -167,6 +169,7 @@ class _DeckSelectionPageState extends State<DeckSelectionPage> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
+                  key: const ValueKey('confirmar_edicao_baralho'),
                   onPressed:
                       cartasSelecionadas.isEmpty ? null : salvarSelecaoCartas,
                   child: const Text('Usar seleção'),
@@ -176,6 +179,23 @@ class _DeckSelectionPageState extends State<DeckSelectionPage> {
           ),
         ),
       ),
+    );
+    return TutorialPagina(
+      pagina: 'editar_baralho',
+      dicas: const [
+        (
+          alvo: 'grade_editar_baralho',
+          titulo: 'Selecione as cartas',
+          texto:
+              'Toque numa carta para incluir ou tirar da seleção. Segure para ampliar.'
+        ),
+        (
+          alvo: 'confirmar_edicao_baralho',
+          titulo: 'Salvar a seleção',
+          texto: 'Use este botão para jogar com as cartas que você escolheu.'
+        ),
+      ],
+      child: pagina,
     );
   }
 }

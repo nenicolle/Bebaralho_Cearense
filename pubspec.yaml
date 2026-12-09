@@ -1,7 +1,7 @@
 name: bebaralho
 description: "A new Flutter project."
 publish_to: "none"
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -36,6 +36,7 @@ flutter:
     - assets/app_icon.png
     - assets/icone_imagem.png
     - assets/videos/opening-video.mp4
+    - assets/sons/
 
 flutter_launcher_icons:
   android: true

@@ -39,6 +39,37 @@ void main() {
   String br(int numero) => 'assets/bebaralho-br/$numero.png';
   String ce(int numero) => 'assets/bebaralho-cearense/$numero.jpg';
 
+  for (final numero in [34, 45]) {
+    test('CE$numero permite beber sem aplicar efeito de escolher alguém', () {
+      final partida = criar([ce(numero), ce(1)], baralho: 'bebaralho-cearense');
+      partida.comprarCarta();
+      final decisao = partida.estado.decisaoPendente!;
+      expect(decisao.elegiveis, ['b', 'c']);
+      expect(partida.responder(decisao.id, 'beber'), isTrue);
+      expect(partida.estado.decisaoPendente, isNull);
+      expect(partida.estado.efeitos, isEmpty);
+      expect(partida.estado.cartaResolvida, isTrue);
+      expect(partida.responder(decisao.id, 'beber'), isFalse);
+    });
+    test('CE$numero aplica o efeito quando escolhe participante', () {
+      final partida = criar([ce(numero), ce(1)], baralho: 'bebaralho-cearense');
+      partida.comprarCarta();
+      expect(
+          partida.escolherJogadores(partida.estado.decisaoPendente!.id, ['b']),
+          isTrue);
+      expect(partida.estado.efeitos.single.jogadorId, numero == 34 ? 'a' : 'b');
+    });
+  }
+
+  test('BR59 permite beber em vez de escolher participantes', () {
+    final partida = criar([br(59), br(1)], baralho: 'bebaralho-br');
+    partida.comprarCarta();
+    expect(
+        partida.responder(partida.estado.decisaoPendente!.id, 'beber'), isTrue);
+    expect(partida.estado.decisaoPendente, isNull);
+    expect(partida.estado.cartaResolvida, isTrue);
+  });
+
   test('Remover o próximo escolhido continua com um participante existente',
       () {
     final partida = criar([br(17), br(1)], baralho: 'bebaralho-br');

@@ -10,6 +10,39 @@ import 'package:bebaralho/features/sorteador/provider/carta_provider.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(CartaProvider.carregarCartas);
+  for (final baralho in [
+    'bebaralho-br',
+    'bebaralho-cearense',
+    'hipoteticamente'
+  ]) {
+    testWidgets('Parallax acompanha o toque nas cartas de $baralho',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 850));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final provider = SorteadorProvider()..trocarBaralho(baralho);
+      addTearDown(provider.dispose);
+      await tester.pumpWidget(ChangeNotifierProvider.value(
+          value: provider, child: const MaterialApp(home: SorteadorPage())));
+      await tester.pumpAndSettle();
+      final camada = find.byKey(const ValueKey('camada_parallax_carta'));
+      expect(camada, findsOneWidget);
+      final gesto =
+          await tester.startGesture(tester.getCenter(find.byType(CartaWidget)));
+      await gesto.moveBy(const Offset(0, 55));
+      await tester.pump();
+      expect(tester.widget<Transform>(camada).transform.entry(1, 3).abs(),
+          greaterThan(0));
+      await gesto.up();
+      await tester.pumpAndSettle();
+      expect(tester.widget<Transform>(camada).transform.entry(1, 3),
+          closeTo(0, 0.01));
+      provider.proximaCarta();
+      await tester.pumpAndSettle();
+      expect(camada, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
   testWidgets('Carta acompanha o dedo, retorna e avança com arraste longo',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 850));
@@ -126,10 +159,17 @@ void main() {
     final cardSize = tester.getSize(find.byType(CartaWidget));
     expect(cardSize.width, greaterThan(260));
     expect(cardSize.height, greaterThan(390));
+    final imagens = provider.controller.cartasEmbaralhadas;
+    final bordaDireita = find.image(AssetImage(imagens[1]));
+    expect(tester.getSize(bordaDireita).width, 12);
+    expect(tester.getTopRight(bordaDireita).dx, 400);
     final first = provider.cartaAtual;
     await tester.flingFrom(const Offset(200, 400), const Offset(-240, 0), 1000);
     await tester.pumpAndSettle();
     expect(provider.cartaAtual, isNot(first));
+    final bordaEsquerda = find.image(AssetImage(first));
+    expect(tester.getSize(bordaEsquerda).width, 12);
+    expect(tester.getTopLeft(bordaEsquerda).dx, 0);
     final second = provider.cartaAtual;
     await tester.fling(find.byType(CartaWidget), const Offset(200, 0), 1000);
     await tester.pumpAndSettle();

@@ -2,9 +2,10 @@ import 'package:bebaralho/core/theme/theme.dart';
 // editar_avatar_modal.dart
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:bebaralho/models/player_model.dart';
 
-class EditarAvatarModal extends StatelessWidget {
+class EditarAvatarModal extends StatefulWidget {
   final Jogador jogador;
   final void Function(String avatarSelecionado) onAvatarSelecionado;
 
@@ -15,12 +16,32 @@ class EditarAvatarModal extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final List<String> avatarList = List.generate(
-      12,
-      (index) => 'assets/profileImages/${index + 1}.png',
-    );
+  State<EditarAvatarModal> createState() => _EditarAvatarModalState();
+}
 
+class _EditarAvatarModalState extends State<EditarAvatarModal> {
+  late final Future<List<String>> _avatares = _carregarAvatares();
+
+  Future<List<String>> _carregarAvatares() async {
+    final manifesto = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final avatares = manifesto
+        .listAssets()
+        .where((caminho) =>
+            caminho.startsWith('assets/profileImages/') &&
+            RegExp(r'\.(png|jpe?g|webp)$', caseSensitive: false)
+                .hasMatch(caminho))
+        .toList();
+    avatares.sort((a, b) {
+      final numeroA = int.tryParse(a.split('/').last.split('.').first);
+      final numeroB = int.tryParse(b.split('/').last.split('.').first);
+      if (numeroA != null && numeroB != null) return numeroA.compareTo(numeroB);
+      return a.compareTo(b);
+    });
+    return avatares;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 60),
       padding: const EdgeInsets.all(20),
@@ -42,33 +63,47 @@ class EditarAvatarModal extends StatelessWidget {
             children: [
               const SizedBox(height: 10),
               Text(
-                'Escolha seu avatar, ${jogador.nome}',
+                'Escolha seu avatar, ${widget.jogador.nome}',
                 style: const TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 20),
-              GridView.builder(
-                shrinkWrap: true,
-                itemCount: avatarList.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 16,
-                  crossAxisSpacing: 16,
-                ),
-                itemBuilder: (context, index) {
-                  final avatar = avatarList[index];
-                  return GestureDetector(
-                    onTap: () {
-                      onAvatarSelecionado(avatar);
-                      Navigator.pop(context);
-                    },
-                    child: CircleAvatar(
-                      radius: 40,
-                      backgroundImage: AssetImage(avatar),
-                      backgroundColor: PaletaAplicativo.superficie,
+              Flexible(
+                  child: FutureBuilder<List<String>>(
+                future: _avatares,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Text('Não foi possível carregar os avatares.');
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final avatarList = snapshot.data!;
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    itemCount: avatarList.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 16,
+                      crossAxisSpacing: 16,
                     ),
+                    itemBuilder: (context, index) {
+                      final avatar = avatarList[index];
+                      return GestureDetector(
+                        onTap: () {
+                          widget.onAvatarSelecionado(avatar);
+                          Navigator.pop(context);
+                        },
+                        child: CircleAvatar(
+                          radius: 40,
+                          backgroundImage: AssetImage(avatar),
+                          backgroundColor: PaletaAplicativo.superficie,
+                        ),
+                      );
+                    },
                   );
                 },
-              ),
+              )),
             ],
           ),
           Positioned(

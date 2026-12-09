@@ -12,6 +12,8 @@ abstract final class PaletaAplicativo {
 }
 
 class AppTheme {
+  static const tamanhoTituloCabecalho = 17.0;
+
   static ThemeData get lightTheme {
     final esquema = ColorScheme.fromSeed(
       seedColor: PaletaAplicativo.destaque,
@@ -44,6 +46,10 @@ class AppTheme {
       useMaterial3: true,
       scaffoldBackgroundColor: PaletaAplicativo.fundo,
       appBarTheme: const AppBarTheme(
+        titleTextStyle: TextStyle(
+          fontSize: tamanhoTituloCabecalho,
+          color: PaletaAplicativo.destaque,
+        ),
         backgroundColor: PaletaAplicativo.cabecalho,
         foregroundColor: PaletaAplicativo.destaque,
         surfaceTintColor: Colors.transparent,

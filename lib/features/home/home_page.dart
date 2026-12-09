@@ -1,11 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:bebaralho/core/theme/theme.dart';
+import 'package:bebaralho/core/tutorial_pagina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:bebaralho/features/sorteador/presentation/pages/deck_start_page.dart';
-import 'package:bebaralho/features/sorteador/presentation/pages/tela_inicial_page.dart';
-import 'package:bebaralho/features/sorteador/presentation/pages/player_selection.dart';
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bebaralho/models/player_model.dart';
+import 'ferramenta_baralho_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -15,262 +14,226 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  Jogador? player;
+  static const _baralhos = [
+    (id: 'hipoteticamente', titulo: 'Hipoteticamente'),
+    (id: 'bebaralho-cearense', titulo: 'Bebaralho Cearense'),
+    (id: 'bebaralho-br', titulo: 'Bebaralho BR'),
+  ];
 
-  @override
-  void initState() {
-    super.initState();
-    carregarPlayer();
-  }
-
-  Future<void> carregarPlayer() async {
-    final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString('jogadores');
-
-    if (data != null) {
-      final list = jsonDecode(data) as List;
-      final jogadores = list.map((e) => Jogador.fromJson(e)).toList();
-
-      if (jogadores.isNotEmpty) {
-        setState(() {
-          player = jogadores[0]; // 👈 jogador 1 = eu
-        });
-      }
-    }
-  }
+  int _destaque = 1;
+  double _arrasto = 0;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final pagina = Scaffold(
       backgroundColor: PaletaAplicativo.fundo,
-      body: Stack(
-        alignment: Alignment.topCenter,
-        children: [
-          Column(
-            children: [
-              _buildCustomHeader(context),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(
-                      top: 110, left: 24, right: 24, bottom: 24),
-                  child: Column(
-                    children: [
-                      _buildDeckSection(context),
-                      const SizedBox(height: 24),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Positioned(
-            top: 120,
-            child: Column(
-              children: [
-                if (player != null)
-                  Text(
-                    player!.nome,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                Material(
-                  color: Colors.white,
-                  elevation: 6,
-                  shadowColor: PaletaAplicativo.sombra,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(54),
-                    bottom: Radius.circular(24),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const PlayerSelectionPage(),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+              child: LayoutBuilder(builder: (context, area) {
+                final alturaMenu = (area.maxHeight * 0.18).clamp(72.0, 154.0);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _buildDeckSection(context)),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      height: alturaMenu,
+                      child: Row(children: [
+                        Expanded(
+                          child: _buildMenuCard(context,
+                              titulo: 'Criar', icone: Icons.add_box_rounded),
                         ),
-                      );
-
-                      if (mounted) carregarPlayer();
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 12),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 94,
-                            height: 94,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 4),
-                            ),
-                            child: ClipOval(
-                              child: Image.asset(
-                                player?.avatar ?? 'assets/profileImages/1.png',
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'jogadores',
-                            style: TextStyle(
-                              color: PaletaAplicativo.destaque,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildMenuCard(context,
+                              titulo: 'Mixar', icone: Icons.layers_rounded),
+                        ),
+                      ]),
                     ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              }),
             ),
           ),
-        ],
+        ),
       ),
+    );
+    return TutorialPagina(
+      pagina: 'inicio',
+      dicas: const [
+        (
+          alvo: 'capas_baralhos',
+          titulo: 'Baralhos disponíveis',
+          texto: 'Deslize para girar os baralhos e toque numa capa para abrir.'
+        ),
+        (
+          alvo: 'menu_criar',
+          titulo: 'Criar um baralho',
+          texto:
+              'Este é o espaço para criar um baralho do zero, com suas fotos e textos. A criação ainda está em desenvolvimento.'
+        ),
+        (
+          alvo: 'menu_mixar',
+          titulo: 'Misturar baralhos',
+          texto:
+              'Combine cartas dos baralhos que já existem para jogar com a sua mistura.'
+        ),
+      ],
+      child: pagina,
     );
   }
 
   Widget _buildDeckSection(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16.0),
+    return LayoutBuilder(builder: (context, area) {
+      final largura = math.min(area.maxWidth, area.maxHeight / 1.4);
+      final duracao = MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 280);
+      return Center(
+        child: SizedBox(
+          key: const ValueKey('capas_baralhos'),
+          width: largura,
+          height: largura * 1.4,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (_) => _arrasto = 0,
+            onHorizontalDragUpdate: (detalhes) => _arrasto += detalhes.delta.dx,
+            onHorizontalDragEnd: (detalhes) {
+              final velocidade = detalhes.primaryVelocity ?? 0;
+              final direcao = _arrasto.abs() >= 32 ? _arrasto : velocidade;
+              if (_arrasto.abs() < 32 && velocidade.abs() < 450) return;
+              setState(() {
+                _destaque =
+                    (_destaque + (direcao < 0 ? 1 : -1)) % _baralhos.length;
+              });
+            },
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (final posicao in [-1, 1, 0])
+                  _posicionarBaralho(context, largura, posicao, duracao),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _posicionarBaralho(
+      BuildContext context, double largura, int posicao, Duration duracao) {
+    final baralho = _baralhos[(_destaque + posicao) % _baralhos.length];
+    final frente = posicao == 0;
+    final margem = frente ? 0.225 : (posicao < 0 ? 0.02 : 0.54);
+    return AnimatedPositioned(
+      key: ValueKey(baralho.id),
+      duration: duracao,
+      curve: Curves.easeInOutCubic,
+      left: largura * margem,
+      top: frente ? largura * 0.45 : 0,
+      width: largura * (frente ? 0.55 : 0.44),
+      height: largura * (frente ? 0.95 : 0.79),
+      child: _buildDeckCard(context,
+          baralho: baralho.id, titulo: baralho.titulo, destaque: frente),
+    );
+  }
+
+  Widget _buildMenuCard(BuildContext context,
+      {required String titulo, required IconData icone}) {
+    final cantos = BorderRadius.circular(40);
+    return DecoratedBox(
+      key: ValueKey('menu_${titulo.toLowerCase()}'),
       decoration: BoxDecoration(
-        color: PaletaAplicativo.superficie,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: cantos,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          )
         ],
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            _buildDeckCard(
-              context,
-              baralho: 'bebaralho-cearense',
-              imagem: 'assets/capa-bebaralho-cearense.png',
+      child: Material(
+        color: const Color(0xFFE2E5E7),
+        borderRadius: cantos,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => FerramentaBaralhoPage(titulo: titulo))),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Icon(icone, color: PaletaAplicativo.destaque, size: 56),
+                  const SizedBox(height: 16),
+                  Text(titulo,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600)),
+                ],
+              ),
             ),
-            const SizedBox(width: 16),
-            _buildDeckCard(
-              context,
-              baralho: 'hipoteticamente',
-              imagem: 'assets/capa-hipoteticamente.png',
-            ),
-            const SizedBox(width: 16),
-            _buildDeckCard(
-              context,
-              baralho: 'bebaralho-br',
-              imagem: 'assets/capa-bebaralho-br.png',
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildDeckCard(BuildContext context,
-      {required String baralho, required String imagem}) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => DeckStartPage(baralhoSelecionado: baralho),
-          ),
-        );
-      },
-      child: Container(
-        width: 90,
-        height: 180,
-        decoration: BoxDecoration(
-          color: PaletaAplicativo.cabecalho,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.2),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+      {required String baralho,
+      required String titulo,
+      bool destaque = false}) {
+    return Semantics(
+      button: true,
+      label: titulo,
+      child: GestureDetector(
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => DeckStartPage(baralhoSelecionado: baralho),
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.asset(
-            imagem,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return const Text(
-                'Erro ao carregar',
-                style: TextStyle(color: Colors.red),
-                textAlign: TextAlign.center,
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCustomHeader(BuildContext context) {
-    return ClipPath(
-      clipper: WaveClipper(),
-      child: Container(
-        height: 200,
-        color: PaletaAplicativo.cabecalho,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 40, 16, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.exit_to_app,
-                    color: Colors.white, size: 30),
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => const TelaInicialPage()),
-                  );
-                },
+          );
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            color: PaletaAplicativo.cabecalho,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: destaque ? 0.32 : 0.16),
+                blurRadius: destaque ? 18 : 8,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset(
+              'assets/capa-$baralho.png',
+              excludeFromSemantics: true,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const Text(
+                  'Erro ao carregar',
+                  style: TextStyle(color: Colors.red),
+                  textAlign: TextAlign.center,
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
-  }
-}
-
-class WaveClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    var path = Path();
-    path.lineTo(0, size.height - 80);
-    var firstControlPoint = Offset(size.width / 4, size.height);
-    var firstEndPoint = Offset(size.width / 2, size.height - 40);
-    path.quadraticBezierTo(firstControlPoint.dx, firstControlPoint.dy,
-        firstEndPoint.dx, firstEndPoint.dy);
-    var secondControlPoint = Offset(size.width * 3 / 4, size.height - 80);
-    var secondEndPoint = Offset(size.width, size.height - 120);
-    path.quadraticBezierTo(secondControlPoint.dx, secondControlPoint.dy,
-        secondEndPoint.dx, secondEndPoint.dy);
-    path.lineTo(size.width, 0);
-    path.close();
-    return path;
-  }
-
-  @override
-  bool shouldReclip(CustomClipper<Path> oldClipper) {
-    return false;
   }
 }

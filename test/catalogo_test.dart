@@ -40,11 +40,14 @@ void main() {
       }
     }
     expect(contagens, {
-      'bebaralho-cearense': 97,
+      'bebaralho-cearense': 98,
       'hipoteticamente': 79,
       'bebaralho-br': 76,
     });
     expect(imagens, isNot(contains('assets/hipoteticamente/3.png')));
+    final xiringador = CartaProvider.deDocumento(documento).porId('CE98');
+    expect(xiringador.nome, 'XIRINGADOR');
+    expect(xiringador.imagem, 'assets/bebaralho-cearense/98.jpg');
     final brasileiras = (baralhos.last['cartas'] as List);
     expect(brasileiras[41]['nome'], 'Fiuk vendendo guitarra');
     expect(brasileiras[41]['texto'], contains('pagar o aluguel'));

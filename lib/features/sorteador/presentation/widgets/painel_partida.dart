@@ -5,6 +5,39 @@ import 'package:bebaralho/models/carta_model.dart';
 import 'package:bebaralho/models/partida_model.dart';
 import 'package:bebaralho/models/player_model.dart';
 import '../../controller/sorteador_provider.dart';
+import '../pages/edit_avatar_page.dart';
+import 'dialogo_nome_jogador.dart';
+
+class IndicadorTurno extends StatelessWidget {
+  final SorteadorProvider provider;
+  const IndicadorTurno({super.key, required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = provider.estado!;
+    final jogador = estado.jogador(estado.jogadorAtual);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        CircleAvatar(
+          radius: 22,
+          backgroundColor: PaletaAplicativo.superficie,
+          backgroundImage:
+              jogador.avatar.isEmpty ? null : AssetImage(jogador.avatar),
+          child: jogador.avatar.isEmpty ? const Icon(Icons.person) : null,
+        ),
+        const SizedBox(height: 4),
+        Text('Vez de ${jogador.nome}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        if (provider.usaCoins)
+          Text('${estado.coins[estado.jogadorAtual]} coins',
+              style: const TextStyle(color: PaletaAplicativo.destaque)),
+      ]),
+    );
+  }
+}
 
 class PainelPartida extends StatelessWidget {
   final SorteadorProvider provider;
@@ -13,18 +46,6 @@ class PainelPartida extends StatelessWidget {
   Widget build(BuildContext context) {
     final estado = provider.estado!;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Flexible(
-            child: Text('Vez de ${estado.jogador(estado.jogadorAtual).nome}',
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w600))),
-        if (provider.controller.baralhoAtual == 'hipoteticamente') ...[
-          const SizedBox(width: 12),
-          Text('${estado.coins[estado.jogadorAtual]} coins',
-              style: const TextStyle(color: PaletaAplicativo.destaque)),
-        ],
-      ]),
       if (estado.comprasPendentes > 0 &&
           estado.turnoComprou &&
           estado.cartaResolvida)
@@ -145,74 +166,119 @@ class PainelPartida extends StatelessWidget {
     showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
+        backgroundColor: PaletaAplicativo.fundo,
         builder: (contexto) => SafeArea(
                 child: SizedBox(
               height: MediaQuery.sizeOf(contexto).height * 0.65,
               child: Consumer<SorteadorProvider>(builder: (contexto, fonte, _) {
-                final estado = fonte.estado!;
-                final hipoteticamente =
-                    fonte.controller.baralhoAtual == 'hipoteticamente';
-                return ListView(padding: const EdgeInsets.all(20), children: [
+                final estado = fonte.estado;
+                final hipoteticamente = fonte.usaCoins;
+                final lista =
+                    ListView(padding: const EdgeInsets.all(20), children: [
                   const Text('Participantes',
                       style:
                           TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                  for (final jogador in estado.jogadores)
-                    ListTile(
-                        title: Text(jogador.nome),
-                        subtitle: hipoteticamente
-                            ? Text('${estado.coins[jogador.id]} coins')
-                            : null,
-                        trailing: estado.jogadores.length > 2 &&
-                                jogador.id != estado.jogadorAtual
-                            ? TextButton(
-                                onPressed: () {
-                                  fonte.partida!.removerJogador(jogador.id);
-                                  fonte.atualizarInterface();
-                                },
-                                child: const Text('Sair'))
-                            : null),
-                  if (hipoteticamente)
-                    const Text(
-                        'No Hipoteticamente, novos jogadores entram somente na próxima partida.'),
-                  if (!hipoteticamente && estado.jogadores.length < 5)
-                    TextButton.icon(
-                        onPressed: () async {
-                          var nome = '';
-                          final escolhido = await showDialog<String>(
-                              context: contexto,
-                              builder: (janela) => AlertDialog(
-                                    title: const Text('Adicionar participante'),
-                                    content: TextField(
-                                        autofocus: true,
-                                        onChanged: (valor) =>
-                                            nome = valor.trim(),
-                                        decoration: const InputDecoration(
-                                            labelText: 'Nome')),
-                                    actions: [
-                                      TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(janela),
-                                          child: const Text('Cancelar')),
-                                      TextButton(
-                                          onPressed: () {
-                                            if (nome.isNotEmpty) {
-                                              Navigator.pop(janela, nome);
-                                            }
+                  const SizedBox(height: 12),
+                  for (final (indice, jogador) in fonte.participantes.indexed)
+                    Row(children: [
+                      SizedBox(
+                        width: 28,
+                        child: Text('${indice + 1}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 20, fontWeight: FontWeight.bold)),
+                      ),
+                      Expanded(
+                        child: Card(
+                          elevation: 0,
+                          color: Colors.white,
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            leading: IconButton(
+                              tooltip: 'Editar avatar de ${jogador.nome}',
+                              padding: EdgeInsets.zero,
+                              icon: CircleAvatar(
+                                backgroundImage: AssetImage(
+                                    jogador.avatar.isEmpty
+                                        ? Jogador.avatarPadrao
+                                        : jogador.avatar),
+                              ),
+                              onPressed: fonte.partidaEncerrada
+                                  ? null
+                                  : () => showModalBottomSheet<void>(
+                                        context: contexto,
+                                        isScrollControlled: true,
+                                        backgroundColor: Colors.transparent,
+                                        builder: (_) => EditarAvatarModal(
+                                          jogador: jogador,
+                                          onAvatarSelecionado: (avatar) {
+                                            if (!contexto.mounted) return;
+                                            fonte.editarParticipante(jogador.id,
+                                                avatar: avatar);
                                           },
-                                          child: const Text('Adicionar'))
-                                    ],
-                                  ));
-                          if (escolhido == null || !contexto.mounted) return;
-                          fonte.partida!.adicionarJogador(Jogador(
-                              nome: escolhido,
-                              avatar: 'assets/profileImages/1.png'));
-                          fonte.atualizarInterface();
-                        },
-                        icon: const Icon(Icons.person_add_outlined),
-                        label: const Text('Adicionar participante')),
-                  TextButton(
-                      onPressed: () => Navigator.pop(contexto),
-                      child: const Text('Fechar')),
+                                        ),
+                                      ),
+                            ),
+                            title: Text(jogador.nome),
+                            subtitle: hipoteticamente
+                                ? Text(
+                                    '${estado?.coins[jogador.id] ?? 0} coins')
+                                : null,
+                            onTap: fonte.partidaEncerrada
+                                ? null
+                                : () async {
+                                    final nome = await pedirNomeJogador(
+                                      contexto,
+                                      nomeInicial: jogador.nome,
+                                    );
+                                    if (nome != null && contexto.mounted) {
+                                      fonte.editarParticipante(jogador.id,
+                                          nome: nome);
+                                    }
+                                  },
+                            trailing: fonte.podeRemoverParticipante(jogador.id)
+                                ? IconButton(
+                                    tooltip: 'Remover ${jogador.nome}',
+                                    icon: const Icon(
+                                        Icons.remove_circle_outline,
+                                        size: 20),
+                                    onPressed: () =>
+                                        fonte.removerParticipante(jogador.id),
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ]),
+                ]);
+                return Column(children: [
+                  Expanded(child: lista),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(children: [
+                      if (hipoteticamente)
+                        const Text(
+                            'No Hipoteticamente, novos jogadores entram somente na próxima partida.'),
+                      if (!hipoteticamente && fonte.participantes.length >= 6)
+                        const Text('Limite de 6 participantes atingido.'),
+                      if (fonte.podeAdicionarParticipante)
+                        FilledButton.icon(
+                          onPressed: () async {
+                            final nome = await pedirNomeJogador(contexto,
+                                titulo: 'Adicionar participante',
+                                acao: 'Adicionar');
+                            if (nome != null && contexto.mounted) {
+                              fonte.adicionarParticipante(nome);
+                            }
+                          },
+                          icon: const Icon(Icons.add_circle_outline),
+                          label: const Text('Adicionar participante'),
+                        ),
+                      TextButton(
+                          onPressed: () => Navigator.pop(contexto),
+                          child: const Text('Fechar')),
+                    ]),
+                  ),
                 ]);
               }),
             )));
@@ -230,10 +296,26 @@ class _DecisaoCarta extends StatefulWidget {
 
 class _DecisaoCartaState extends State<_DecisaoCarta> {
   final Set<String> _selecionados = {};
+  int? _quantidadeEscolhida;
+
+  void _escolherJogador(String id, int quantidade) {
+    final selecionados = {..._selecionados, id};
+    if (selecionados.length == quantidade) {
+      widget.provider
+          .escolherJogadores(widget.decisao.id, selecionados.toList());
+    } else {
+      setState(() => _selecionados.add(id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final decisao = widget.decisao;
     final estado = widget.provider.estado!;
+    final quantidade =
+        decisao.regra.marcado('quantidade_variavel') && decisao.quantidade > 1
+            ? _quantidadeEscolhida
+            : decisao.quantidade;
     return Card(
         elevation: 0,
         color: PaletaAplicativo.superficie,
@@ -254,33 +336,37 @@ class _DecisaoCartaState extends State<_DecisaoCarta> {
                             child: Text(opcao.rotulo)))
                         .toList())
               else ...[
-                Text(
-                    'Escolha ${decisao.regra.marcado('quantidade_variavel') ? 'até ' : ''}${decisao.quantidade} jogador(es)'),
-                Wrap(
-                    spacing: 8,
-                    children: decisao.elegiveis
-                        .map((id) => FilterChip(
-                            label: Text(estado.jogador(id).nome),
-                            selected: _selecionados.contains(id),
-                            onSelected: (selecionado) {
-                              setState(() {
-                                if (!selecionado) {
-                                  _selecionados.remove(id);
-                                } else if (_selecionados.length <
-                                    decisao.quantidade) {
-                                  _selecionados.add(id);
-                                }
-                              });
-                            }))
-                        .toList()),
-                ElevatedButton(
-                    onPressed: (decisao.regra.marcado('quantidade_variavel')
-                            ? _selecionados.isNotEmpty
-                            : _selecionados.length == decisao.quantidade)
-                        ? () => widget.provider.escolherJogadores(
-                            decisao.id, _selecionados.toList())
-                        : null,
-                    child: const Text('Confirmar escolha')),
+                if (quantidade == null)
+                  const Text('Quantos jogadores?')
+                else if (decisao.elegiveis.isNotEmpty)
+                  Text(quantidade == 1
+                      ? 'Escolha 1 jogador'
+                      : 'Escolha $quantidade jogadores'),
+                Wrap(spacing: 8, children: [
+                  if (quantidade == null)
+                    for (var total = 1; total <= decisao.quantidade; total++)
+                      ActionChip(
+                        label:
+                            Text(total == 1 ? '1 jogador' : '$total jogadores'),
+                        onPressed: () =>
+                            setState(() => _quantidadeEscolhida = total),
+                      )
+                  else
+                    for (final id in decisao.elegiveis)
+                      FilterChip(
+                        label: Text(estado.jogador(id).nome),
+                        selected: _selecionados.contains(id),
+                        onSelected: _selecionados.contains(id)
+                            ? null
+                            : (_) => _escolherJogador(id, quantidade),
+                      ),
+                  if (decisao.regra.marcado('permitir_beber'))
+                    ActionChip(
+                      label: const Text('Beber'),
+                      onPressed: () =>
+                          widget.provider.responder(decisao.id, 'beber'),
+                    ),
+                ]),
               ],
             ])));
   }

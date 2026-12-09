@@ -3,6 +3,7 @@ import 'package:bebaralho/models/carta_model.dart';
 import '../provider/carta_provider.dart';
 
 class SorteadorController {
+  static const idMistura = 'mistura';
   final CartaProvider catalogo;
   final Random? aleatorio;
   String baralhoAtual = 'bebaralho-cearense';
@@ -17,8 +18,11 @@ class SorteadorController {
   }
   Map<String, int> get baralhos =>
       catalogo.baralhos.map((chave, cartas) => MapEntry(chave, cartas.length));
-  List<String> get cartas =>
-      catalogo.baralhos[baralhoAtual]!.map((carta) => carta.imagem).toList();
+  List<String> get cartas => baralhoAtual == idMistura
+      ? cartasSelecionadas
+      : catalogo.baralhos[baralhoAtual]!.map((carta) => carta.imagem).toList();
+  bool get contemHipoteticamente => _selecionadas
+      .any((id) => catalogo.porId(id).baralhoId == 'hipoteticamente');
   List<String> get cartasSelecionadas =>
       _selecionadas.map((id) => catalogo.porId(id).imagem).toList();
   List<String> get idsSelecionados => List.unmodifiable(_selecionadas);
@@ -47,12 +51,29 @@ class SorteadorController {
       throw ArgumentError('Escolha pelo menos uma carta para a partida.');
     }
     for (final id in identificadores) {
-      if (catalogo.porId(id).baralhoId != baralhoAtual) {
+      final carta = catalogo.porId(id);
+      if (baralhoAtual == idMistura && !carta.permitidaNaMistura) {
+        throw ArgumentError(
+            'Carta do Hipoteticamente não permitida na mistura.');
+      }
+      if (baralhoAtual != idMistura && carta.baralhoId != baralhoAtual) {
         throw ArgumentError('Carta de outro baralho.');
       }
     }
     _selecionadas = identificadores.toSet().toList();
     embaralharCartas(embaralhar: embaralhar);
+  }
+
+  void selecionarMistura(List<String> ids, {bool embaralhar = true}) {
+    if (ids.isEmpty) throw ArgumentError('Escolha pelo menos uma carta.');
+    for (final id in ids) {
+      if (!catalogo.porId(id).permitidaNaMistura) {
+        throw ArgumentError(
+            'Na mistura, use apenas desafios do Hipoteticamente sem coins.');
+      }
+    }
+    baralhoAtual = idMistura;
+    selecionarIds(ids, embaralhar: embaralhar);
   }
 
   void embaralharCartas({bool embaralhar = true}) {

@@ -41,7 +41,7 @@ Resultados e escolhas reais são informados pelo grupo. Não há pendências edi
 | CE31 — Parque do codó | 31 | orientacao |
 | CE32 — Pública | 32 | orientacao |
 | CE33 — Boca de Lobo | 33 | orientacao |
-| CE34 — Isso é uma autarquia | 34 | resposta |
+| CE34 — Isso é uma autarquia | 34 | escolher_jogadores (ou beber) |
 | CE35 — Pegadinha do malandro | 35 | orientacao |
 | CE36 — CETV | 36 | orientacao |
 | CE37 — PF do sarto | 37 | orientacao |
@@ -52,7 +52,7 @@ Resultados e escolhas reais são informados pelo grupo. Não há pendências edi
 | CE42 — Cid na Retroescavadeira | 42 | orientacao |
 | CE43 — Falcão | 43 | orientacao |
 | CE44 — Yarley | 44 | orientacao |
-| CE45 — Eu Lay Mundial | 45 | resposta |
+| CE45 — Eu Lay Mundial | 45 | escolher_jogadores (ou beber) |
 | CE46 — É o Tchan | 46 | orientacao |
 | CE47 — Marília Mendonça — Praça do Ferreira Edition | 47 | cronometro |
 | CE48 — Marília Mendonça — Dragão do Mar Edition | 48 | orientacao |
@@ -105,6 +105,7 @@ Resultados e escolhas reais são informados pelo grupo. Não há pendências edi
 | CE95 — Wesley Safadão | 95 | orientacao |
 | CE96 — Mumu de Sabi | 96 | orientacao |
 | CE97 — São João de Maracanaú | 97 | orientacao |
+| CE98 — XIRINGADOR | 98 | orientacao |
 
 ## hipoteticamente
 
@@ -186,7 +187,7 @@ Resultados e escolhas reais são informados pelo grupo. Não há pendências edi
 | HI74 — Desafio | 75 | efeito_temporario |
 | HI75 — Desafio | 76 | orientacao |
 | HI76 — Desafio | 77 | resposta |
-| HI77 — Desafio | 78 | resposta |
+| HI77 — Desafio | 78 | escolher_jogadores (ou beber) |
 | HI78 — Desafio | 79 | resposta |
 | HI79 — Desafio | 80 | resposta |
 
@@ -252,7 +253,7 @@ Resultados e escolhas reais são informados pelo grupo. Não há pendências edi
 | BR56 — The Voice Brasil | 56 | orientacao |
 | BR57 — Ciro gomes | 57 | cronometro |
 | BR58 — Xique Xique - BA | 58 | orientacao |
-| BR59 — 3 copos, 3 pessoas. | 59 | escolher_jogadores |
+| BR59 — 3 copos, 3 pessoas. | 59 | escolher_jogadores (ou beber) |
 | BR60 — Vai Brasiiiiiiill | 60 | orientacao |
 | BR61 — Cuca Vacinada | 61 | orientacao |
 | BR62 — É o Cadu, vapo! | 62 | escolher_jogadores, efeito_temporario |

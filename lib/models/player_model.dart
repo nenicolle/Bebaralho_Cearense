@@ -1,10 +1,11 @@
 class Jogador {
+  static const avatarPadrao = 'assets/profileImages/0.png';
   static int _sequencia = 0;
   final String id;
   final String nome;
   final String avatar;
 
-  Jogador({String? id, required this.nome, required this.avatar})
+  Jogador({String? id, required this.nome, this.avatar = avatarPadrao})
       : id = id ??
             'jogador_${DateTime.now().microsecondsSinceEpoch}_${_sequencia++}';
 
@@ -21,7 +22,9 @@ class Jogador {
     return Jogador(
       id: json['id'] as String?,
       nome: json['nome'],
-      avatar: json['avatar'],
+      avatar: (json['avatar'] as String?)?.isNotEmpty == true
+          ? json['avatar'] as String
+          : avatarPadrao,
     );
   }
 }

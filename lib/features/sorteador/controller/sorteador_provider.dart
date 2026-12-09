@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:bebaralho/models/partida_model.dart';
+import 'package:bebaralho/models/player_model.dart';
 import '../provider/carta_provider.dart';
 import 'sorteador_controller.dart';
 import 'partida_controller.dart';
@@ -9,6 +10,7 @@ class SorteadorProvider extends ChangeNotifier with WidgetsBindingObserver {
   final SorteadorController controller;
   PartidaController? partida;
   ConfiguracaoPartida? configuracao;
+  final List<Jogador> _jogadoresSemOrdem = [];
   Timer? _temporizador;
   final DateTime Function() _agora;
   DateTime? _ultimoInstante;
@@ -20,6 +22,7 @@ class SorteadorProvider extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
   }
   EstadoPartida? get estado => partida?.estado;
+  bool get usaCoins => partida?.usaCoins ?? controller.contemHipoteticamente;
   List<String> get _historico => partida == null
       ? controller.cartasEmbaralhadas
           .take(
@@ -31,9 +34,86 @@ class SorteadorProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get emHistorico => _indiceHistorico != null;
   int get numeroCartaExibida => (_indiceHistorico ?? _historico.length - 1) + 1;
   bool get _encerrada => estado?.encerrada ?? controller.jogoFinalizado;
+  bool get partidaEncerrada => _encerrada;
+  Iterable<Jogador> get participantes {
+    final atual = estado;
+    return atual == null ? _jogadoresSemOrdem : atual.roda.map(atual.jogador);
+  }
+
+  bool get podeAdicionarParticipante =>
+      !_encerrada && !usaCoins && participantes.length < 6;
+
+  bool podeRemoverParticipante(String id) =>
+      !_encerrada &&
+      (estado == null ||
+          (estado!.decisaoPendente == null &&
+              participantes.length > 2 &&
+              id != estado!.jogadorAtual));
+
+  void adicionarParticipante(String nome) {
+    if (!podeAdicionarParticipante || nome.trim().isEmpty) return;
+    final jogador = Jogador(nome: nome.trim());
+    final atual = partida;
+    if (atual == null) {
+      _jogadoresSemOrdem.add(jogador);
+    } else if (!atual.adicionarJogador(jogador)) {
+      return;
+    }
+    notifyListeners();
+  }
+
+  void editarParticipante(String id, {String? nome, String? avatar}) {
+    if (_encerrada || nome?.trim() == '' || avatar == '') return;
+    final atual = partida;
+    if (atual == null) {
+      final indice =
+          _jogadoresSemOrdem.indexWhere((jogador) => jogador.id == id);
+      if (indice < 0) return;
+      _jogadoresSemOrdem[indice] = _jogadoresSemOrdem[indice]
+          .copiarCom(nome: nome?.trim(), avatar: avatar);
+    } else if (!atual.editarJogador(id, nome: nome, avatar: avatar)) {
+      return;
+    }
+    notifyListeners();
+  }
+
+  void removerParticipante(String id) {
+    if (!podeRemoverParticipante(id)) return;
+    final atual = partida;
+    if (atual == null) {
+      _jogadoresSemOrdem.removeWhere((jogador) => jogador.id == id);
+    } else if (!atual.removerJogador(id)) {
+      return;
+    }
+    notifyListeners();
+  }
+
   bool get podeVoltarCarta => !emHistorico && _encerrada
       ? _historico.isNotEmpty
       : (_indiceHistorico ?? _historico.length - 1) > 0;
+
+  String? get imagemCartaAnterior {
+    if (!podeVoltarCarta) return null;
+    final historico = _historico;
+    final indice = !emHistorico && _encerrada
+        ? historico.length - 1
+        : (_indiceHistorico ?? historico.length - 1) - 1;
+    return historico[indice];
+  }
+
+  String? get imagemProximaCarta {
+    if (!podeAvancar) return null;
+    final indiceHistorico = _indiceHistorico;
+    if (indiceHistorico != null) {
+      final historico = _historico;
+      final proximo = indiceHistorico + 1;
+      return proximo < historico.length ? historico[proximo] : null;
+    }
+    final proximo = controller.cartaAtualIndex + (partida == null ? 1 : 0);
+    final monte = controller.cartasEmbaralhadas;
+    return proximo < monte.length ? monte[proximo] : null;
+  }
+
   bool voltarCarta() {
     if (!podeVoltarCarta) return false;
     _indiceHistorico = !emHistorico && _encerrada
@@ -52,6 +132,7 @@ class SorteadorProvider extends ChangeNotifier with WidgetsBindingObserver {
     controller.atualizarCartasSelecionadas(imagens);
     _indiceHistorico = null;
     partida = null;
+    _jogadoresSemOrdem.clear();
     _pararRelogio();
     notifyListeners();
   }
@@ -60,6 +141,7 @@ class SorteadorProvider extends ChangeNotifier with WidgetsBindingObserver {
     _indiceHistorico = null;
     if (novoBaralho != controller.baralhoAtual) {
       partida = null;
+      _jogadoresSemOrdem.clear();
       _pararRelogio();
     }
     controller.trocarBaralho(novoBaralho);
@@ -73,6 +155,7 @@ class SorteadorProvider extends ChangeNotifier with WidgetsBindingObserver {
           : estado!.cartaAtual?.imagem ?? '';
   void iniciarPartida(ConfiguracaoPartida organizacao) {
     _indiceHistorico = null;
+    _jogadoresSemOrdem.clear();
     configuracao = organizacao;
     partida = PartidaController(
         catalogo: controller.catalogo,
@@ -82,6 +165,56 @@ class SorteadorProvider extends ChangeNotifier with WidgetsBindingObserver {
         sorteador: controller);
     partida!.comprarCarta();
     _iniciarRelogio();
+    notifyListeners();
+  }
+
+  void iniciarSemOrdem({List<Jogador> jogadores = const []}) {
+    if (controller.contemHipoteticamente) {
+      throw StateError('Hipoteticamente exige ordem de jogadores.');
+    }
+    _pararRelogio();
+    _indiceHistorico = null;
+    partida = null;
+    _jogadoresSemOrdem
+      ..clear()
+      ..addAll(jogadores);
+    controller.embaralharCartas();
+    notifyListeners();
+  }
+
+  void iniciarMistura(List<String> ids,
+      {ConfiguracaoPartida? organizacao,
+      bool semOrdem = false,
+      List<Jogador> jogadores = const []}) {
+    if (ids.isEmpty) throw ArgumentError('Escolha pelo menos uma carta.');
+    final cartas = ids.map(controller.catalogo.porId).toList();
+    if (semOrdem && cartas.any((c) => c.baralhoId == 'hipoteticamente')) {
+      throw ArgumentError('Hipoteticamente exige ordem de jogadores.');
+    }
+    if (!semOrdem && organizacao == null) {
+      throw ArgumentError('Configure os jogadores antes de começar.');
+    }
+    if (semOrdem) {
+      controller.selecionarMistura(ids);
+      partida = null;
+      _jogadoresSemOrdem
+        ..clear()
+        ..addAll(jogadores);
+      _pararRelogio();
+    } else {
+      final nova = PartidaController(
+          catalogo: controller.catalogo,
+          configuracao: organizacao!,
+          baralhoId: SorteadorController.idMistura,
+          cartas: ids,
+          sorteador: controller);
+      partida = nova;
+      _jogadoresSemOrdem.clear();
+      configuracao = organizacao;
+      nova.comprarCarta();
+      _iniciarRelogio();
+    }
+    _indiceHistorico = null;
     notifyListeners();
   }
 

@@ -1,4 +1,5 @@
 import 'package:bebaralho/core/theme/theme.dart';
+import 'package:bebaralho/core/tutorial_pagina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:bebaralho/features/sorteador/controller/sorteador_provider.dart';
@@ -31,26 +32,26 @@ class _DeckStartPageState extends State<DeckStartPage> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<SorteadorProvider>();
-
-    Future<void> configurarJogadores() async {
-      final configuracao =
-          await Navigator.of(context).push<ConfiguracaoPartida>(
-        MaterialPageRoute(
-            builder: (_) => const PlayerSelectionPage(configurarPartida: true)),
-      );
-      if (!mounted || configuracao == null) return;
-      setState(() => provider.configuracao = configuracao);
-    }
+    final provider = context.read<SorteadorProvider>();
 
     Future<void> iniciarJogo() async {
       if (_iniciando) return;
       setState(() => _iniciando = true);
-      if (provider.configuracao == null) await configurarJogadores();
+      final configuracao = await Navigator.of(context).push<Object>(
+        MaterialPageRoute(
+            builder: (_) => PlayerSelectionPage(
+                configurarPartida: true,
+                baralhoSelecionado: widget.baralhoSelecionado)),
+      );
       if (!context.mounted) return;
       setState(() => _iniciando = false);
-      if (provider.configuracao == null) return;
-      provider.iniciarPartida(provider.configuracao!);
+      if (configuracao is PreparacaoSemOrdem) {
+        provider.iniciarSemOrdem(jogadores: configuracao.jogadores);
+      } else if (configuracao is ConfiguracaoPartida) {
+        provider.iniciarPartida(configuracao);
+      } else {
+        return;
+      }
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const SorteadorPage()),
       );
@@ -65,7 +66,7 @@ class _DeckStartPageState extends State<DeckStartPage> {
       );
     }
 
-    return Scaffold(
+    final pagina = Scaffold(
       backgroundColor: PaletaAplicativo.fundo,
       body: Stack(
         children: [
@@ -78,68 +79,66 @@ class _DeckStartPageState extends State<DeckStartPage> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Spacer(flex: 2),
-                      Container(
-                        width: 220,
-                        height: 330,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 15,
-                              offset: const Offset(0, 5),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 340),
+                              child: AspectRatio(
+                                aspectRatio: 2 / 3,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(16),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.25),
+                                        blurRadius: 15,
+                                        offset: const Offset(0, 5),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(16.0),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: Semantics(
+                                      key: const ValueKey('capa_para_jogar'),
+                                      button: true,
+                                      label: 'Preparar jogadores',
+                                      child: InkWell(
+                                        onTap: _iniciando ? null : iniciarJogo,
+                                        child: Image.asset(
+                                          'assets/capa-${widget.baralhoSelecionado}.png',
+                                          fit: BoxFit.cover,
+                                          errorBuilder:
+                                              (context, error, stackTrace) {
+                                            return const Text(
+                                              'Erro ao carregar capa',
+                                              style:
+                                                  TextStyle(color: Colors.red),
+                                              textAlign: TextAlign.center,
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16.0),
-                          child: Image.asset(
-                            'assets/capa-${widget.baralhoSelecionado}.png',
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Text(
-                                'Erro ao carregar capa',
-                                style: TextStyle(color: Colors.red),
-                                textAlign: TextAlign.center,
-                              );
-                            },
                           ),
                         ),
                       ),
-                      const Spacer(flex: 3),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          Expanded(
-                            child: _buildActionButton(
-                              label: 'Escolher cartas',
-                              onPressed: goToCardSelection,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildActionButton(
-                              label: 'Começar',
-                              onPressed: iniciarJogo,
-                            ),
-                          ),
-                        ],
+                      Center(
+                        key: const ValueKey('editar_baralho'),
+                        child: _buildActionButton(
+                          label: 'Editar baralho',
+                          onPressed: goToCardSelection,
+                        ),
                       ),
                       const SizedBox(height: 16),
-                      TextButton.icon(
-                        onPressed: configurarJogadores,
-                        icon: const Icon(Icons.people_outline),
-                        label: Text(provider.configuracao == null
-                            ? 'Configurar jogadores'
-                            : '${provider.configuracao!.jogadores.length} jogadores · ajustar roda'),
-                      ),
-                      Text(
-                        '${provider.controller.cartasSelecionadas.length} de '
-                        '${provider.controller.cartas.length} cartas na partida',
-                        textAlign: TextAlign.center,
-                      ),
-                      const Spacer(flex: 2),
                     ],
                   ),
                 ),
@@ -148,6 +147,23 @@ class _DeckStartPageState extends State<DeckStartPage> {
           ),
         ],
       ),
+    );
+    return TutorialPagina(
+      pagina: 'baralho',
+      dicas: const [
+        (
+          alvo: 'capa_para_jogar',
+          titulo: 'Preparar a partida',
+          texto: 'Toque na capa para escolher os jogadores e a ordem da roda.'
+        ),
+        (
+          alvo: 'editar_baralho',
+          titulo: 'Escolher o que entra no jogo',
+          texto:
+              'Use Editar baralho para incluir ou tirar cartas antes da partida.'
+        ),
+      ],
+      child: pagina,
     );
   }
 
@@ -184,8 +200,10 @@ class _DeckStartPageState extends State<DeckStartPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                icon: const Icon(Icons.menu, color: Colors.white, size: 30),
-                onPressed: () {},
+                tooltip: 'Voltar',
+                icon:
+                    const Icon(Icons.arrow_back, color: Colors.white, size: 30),
+                onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ),

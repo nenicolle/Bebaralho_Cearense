@@ -16,7 +16,7 @@ class ConfiguracaoPartida {
         ordem = List.unmodifiable(ordem) {
     final identificadores = jogadores.map((jogador) => jogador.id).toSet();
     if (jogadores.length < 2 ||
-        jogadores.length > 5 ||
+        jogadores.length > 6 ||
         identificadores.length != jogadores.length ||
         !identificadores.contains(primeiroJogador) ||
         roda.length != identificadores.length ||
@@ -26,7 +26,7 @@ class ConfiguracaoPartida {
         !identificadores.containsAll(roda) ||
         !identificadores.containsAll(ordem)) {
       throw ArgumentError(
-          'Configure de 2 a 5 jogadores com roda e ordem válidas.');
+          'Configure de 2 a 6 jogadores com roda e ordem válidas.');
     }
   }
 }

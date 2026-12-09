@@ -4,10 +4,10 @@ Aplicativo Flutter para jogar Bebaralho Cearense, Hipoteticamente e Bebaralho BR
 
 ## Como jogar
 
-1. Escolha um baralho e, se desejar, toque em **Escolher cartas**. A seleção tem três colunas; toque para incluir ou remover e segure para ampliar.
-2. Configure de **2 a 5 jogadores**, com nomes e avatares. Os cadastros ficam salvos no aparelho.
+1. Escolha um baralho e, se desejar, toque em **Editar baralho**. A seleção tem três colunas; toque para incluir ou remover e segure para ampliar.
+2. Toque na capa do baralho para configurar de **2 a 6 jogadores**, com nomes e avatares. Os cadastros ficam salvos no aparelho.
 3. Organize os assentos da roda, a ordem dos turnos e o primeiro jogador. A ordem e o primeiro jogador podem ser sorteados separadamente.
-4. Toque em **Começar**. A tela destaca a carta e quem joga, mostrando uma indicação quando houver compra extra pendente e, somente no Hipoteticamente, os coins.
+4. Toque em **COMEÇAR**. A tela destaca a carta e quem joga, mostrando uma indicação quando houver compra extra pendente e, somente no Hipoteticamente, os coins.
 5. Responda às decisões solicitadas pelo aplicativo. Ações presenciais são realizadas pelo grupo; resultados são informados quando afetam o estado do jogo.
 6. Deslize a carta para a esquerda para avançar, comprar uma extra pendente ou encerrar o turno. Deslize para a direita para rever a carta anterior. A navegação entre cartas não usa botões.
 
@@ -23,7 +23,7 @@ As cartas são consumidas sem reposição. Quando o monte termina, o aplicativo 
 - Cartas guardadas utilizáveis fora do próprio turno; cartas transferíveis podem ser presenteadas. Cada uso é consumido uma única vez.
 - Resultados de desafios e votações informados pelo grupo, sem atribuir recompensas automaticamente por ações que o aplicativo não consegue observar.
 - Cronômetros visuais desativados e sua criação comentada no código. O controle interno dos afastamentos por tempo permanece ativo e pausa quando o aplicativo sai do primeiro plano.
-- Participantes podem entrar durante partidas dos baralhos Cearense e BR. No Hipoteticamente, novas entradas ficam para a próxima partida. A saída mantém o mínimo de dois participantes; o jogador atual deve passar a vez antes de sair.
+- Abra **Opções da partida → Participantes** para adicionar jogadores no Cearense e no BR, inclusive ao jogar sem ordem. No Hipoteticamente, novas entradas ficam para a próxima partida. Em partidas com ordem, a saída mantém o mínimo de dois participantes e o jogador atual deve passar a vez antes de sair.
 
 ## Cartas anteriores e efeito 3D
 
@@ -33,7 +33,7 @@ O histórico serve para consulta: **não desfaz turnos, não altera coins e não
 
 As cartas acompanham o toque com inclinação nos eixos X e Y, perspectiva, reflexo discreto e retorno por mola ao soltar. O efeito respeita a preferência do sistema por animações reduzidas. As imagens e suas proporções são preservadas.
 
-Todas as páginas e modais compartilham a paleta da página principal, que mostra os baralhos e o avatar: fundo cinza-azulado (`#C5D1D9`), cabeçalhos (`#A2B4C0`), superfícies (`#D4DBE0`), branco e destaques em azul-escuro (`#173158`). As cores ficam centralizadas em `PaletaAplicativo`, no arquivo `lib/core/theme/theme.dart`.
+Todas as páginas e modais compartilham a paleta da página principal, com fundo cinza-azulado (`#C5D1D9`), cabeçalhos (`#A2B4C0`), superfícies (`#D4DBE0`), branco e destaques em azul-escuro (`#173158`). As cores ficam centralizadas em `PaletaAplicativo`, no arquivo `lib/core/theme/theme.dart`.
 
 ## Catálogo
 
@@ -41,7 +41,7 @@ O arquivo `assets/cartas.json`, declarado no `pubspec.yaml`, é a fonte de carta
 
 | Baralho | Cartas | IDs |
 |---|---:|---|
-| Bebaralho Cearense | 97 | CE01 a CE97 |
+| Bebaralho Cearense | 98 | CE01 a CE98 |
 | Hipoteticamente | 79 | HI01 a HI79 |
 | Bebaralho BR | 76 | BR01 a BR76 |
 

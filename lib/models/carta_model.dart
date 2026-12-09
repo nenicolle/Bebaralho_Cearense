@@ -30,7 +30,9 @@ class RegraCarta {
   final Map<String, dynamic> parametros;
   final List<OpcaoRegra> opcoes;
   final List<RegraCarta> aoUsar;
-  RegraCarta._(this.tipo, this.parametros, this.opcoes, this.aoUsar);
+  final List<RegraCarta> aoEscolher;
+  RegraCarta._(
+      this.tipo, this.parametros, this.opcoes, this.aoUsar, this.aoEscolher);
 
   factory RegraCarta.deJson(Map<String, dynamic> dados) {
     final tipos =
@@ -74,7 +76,8 @@ class RegraCarta {
         tipo,
         Map.unmodifiable(dados),
         List.unmodifiable(opcoes),
-        List.unmodifiable(lerRegras(dados['ao_usar'])));
+        List.unmodifiable(lerRegras(dados['ao_usar'])),
+        List.unmodifiable(lerRegras(dados['ao_escolher'])));
   }
 
   static List<RegraCarta> lerRegras(dynamic regras) => (regras as List? ?? [])
@@ -86,6 +89,13 @@ class RegraCarta {
   int numero(String chave, [int padrao = 0]) =>
       parametros[chave] as int? ?? padrao;
   bool marcado(String chave) => parametros[chave] == true;
+  bool get envolveCoins =>
+      [TipoRegra.alterarCoins, TipoRegra.trocarCoins, TipoRegra.transferirCoin]
+          .contains(tipo) ||
+      numero('recompensa') != 0 ||
+      aoUsar.any((regra) => regra.envolveCoins) ||
+      aoEscolher.any((regra) => regra.envolveCoins) ||
+      opcoes.any((opcao) => opcao.regras.any((regra) => regra.envolveCoins));
 }
 
 class CartaModel {
@@ -97,6 +107,10 @@ class CartaModel {
   final String imagem;
   final List<RegraCarta> regras;
   final List<String> pendencias;
+  bool get permitidaNaMistura =>
+      baralhoId != 'hipoteticamente' ||
+      (nome.trim().toLowerCase() == 'desafio' &&
+          !regras.any((regra) => regra.envolveCoins));
   CartaModel(
       {required this.id,
       required this.baralhoId,

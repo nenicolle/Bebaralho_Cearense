@@ -18,13 +18,13 @@ class JogadoresController {
   }
 
   Future<void> salvar(List<Jogador> jogadores) async {
-    if (jogadores.length > 5 ||
+    if (jogadores.length > 6 ||
         jogadores.map((jogador) => jogador.id).toSet().length !=
             jogadores.length ||
         jogadores.any(
             (jogador) => jogador.id.isEmpty || jogador.nome.trim().isEmpty)) {
       throw ArgumentError(
-          'Cadastro inválido: use até cinco jogadores com IDs únicos.');
+          'Cadastro inválido: use até seis jogadores com IDs únicos.');
     }
     final preferencias = await SharedPreferences.getInstance();
     await preferencias.setString('jogadores',

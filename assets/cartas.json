@@ -547,32 +547,18 @@
           "categoria": "acao",
           "regras": [
             {
-              "tipo": "resposta",
-              "titulo": "O jogador vai cumprir a ação ou beber?",
-              "opcoes": [
+              "tipo": "escolher_jogadores",
+              "chave": "alvo",
+              "quantidade": 1,
+              "incluir_atual": false,
+              "titulo": "Escolha o jogador",
+              "permitir_beber": true,
+              "ao_escolher": [
                 {
-                  "id": "0",
-                  "rotulo": "Cumprir a ação",
-                  "regras": [
-                    {
-                      "tipo": "escolher_jogadores",
-                      "chave": "alvo",
-                      "quantidade": 1,
-                      "incluir_atual": false,
-                      "titulo": "Escolha o jogador"
-                    },
-                    {
-                      "tipo": "efeito_temporario",
-                      "descricao": "Bajular a pessoa escolhida",
-                      "ciclos": 1,
-                      "alvo": "atual"
-                    }
-                  ]
-                },
-                {
-                  "id": "1",
-                  "rotulo": "Beber",
-                  "regras": []
+                  "tipo": "efeito_temporario",
+                  "descricao": "Bajular a pessoa escolhida",
+                  "ciclos": 1,
+                  "alvo": "atual"
                 }
               ]
             }
@@ -738,32 +724,18 @@
           "categoria": "acao",
           "regras": [
             {
-              "tipo": "resposta",
-              "titulo": "O jogador vai cumprir a ação ou beber?",
-              "opcoes": [
+              "tipo": "escolher_jogadores",
+              "chave": "alvo",
+              "quantidade": 1,
+              "incluir_atual": false,
+              "titulo": "Escolha o jogador",
+              "permitir_beber": true,
+              "ao_escolher": [
                 {
-                  "id": "0",
-                  "rotulo": "Cumprir a ação",
-                  "regras": [
-                    {
-                      "tipo": "escolher_jogadores",
-                      "chave": "alvo",
-                      "quantidade": 1,
-                      "incluir_atual": false,
-                      "titulo": "Escolha o jogador"
-                    },
-                    {
-                      "tipo": "efeito_temporario",
-                      "descricao": "Paparazzi com o celular",
-                      "ciclos": 1,
-                      "alvo": "alvo"
-                    }
-                  ]
-                },
-                {
-                  "id": "1",
-                  "rotulo": "Beber",
-                  "regras": []
+                  "tipo": "efeito_temporario",
+                  "descricao": "Paparazzi com o celular",
+                  "ciclos": 1,
+                  "alvo": "alvo"
                 }
               ]
             }
@@ -1653,6 +1625,21 @@
             {
               "tipo": "orientacao",
               "texto": "Cante uma música de São João; se o grupo não considerar a música, beba."
+            }
+          ],
+          "pendencias": []
+        },
+        {
+          "id": "CE98",
+          "baralhoId": "bebaralho-cearense",
+          "nome": "XIRINGADOR",
+          "imagem": "assets/bebaralho-cearense/98.jpg",
+          "texto": "Nem o xiringador do Sarto deu jeito. Fortaleza esquentou, tire uma peça de roupa ou beba.",
+          "categoria": "acao",
+          "regras": [
+            {
+              "tipo": "orientacao",
+              "texto": "Nem o xiringador do Sarto deu jeito. Fortaleza esquentou, tire uma peça de roupa ou beba."
             }
           ],
           "pendencias": []
@@ -3882,28 +3869,13 @@
           "categoria": "acao",
           "regras": [
             {
-              "tipo": "resposta",
-              "titulo": "Shot ou presente misterioso?",
-              "opcoes": [
-                {
-                  "id": "0",
-                  "rotulo": "Shot",
-                  "regras": []
-                },
-                {
-                  "id": "1",
-                  "rotulo": "Presente misterioso",
-                  "regras": [
-                    {
-                      "tipo": "escolher_jogadores",
-                      "chave": "alvo",
-                      "quantidade": 1,
-                      "incluir_atual": false,
-                      "titulo": "Escolha o jogador"
-                    }
-                  ]
-                }
-              ]
+              "tipo": "escolher_jogadores",
+              "chave": "alvo",
+              "quantidade": 1,
+              "incluir_atual": false,
+              "titulo": "Escolha o jogador",
+              "permitir_beber": true,
+              "ao_escolher": []
             }
           ],
           "pendencias": []
@@ -5011,7 +4983,8 @@
               "chave": "alvo",
               "quantidade": 3,
               "incluir_atual": false,
-              "titulo": "Escolha o jogador"
+              "titulo": "Escolha o jogador",
+              "permitir_beber": true
             }
           ],
           "pendencias": []
