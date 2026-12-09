@@ -1,22 +1,56 @@
-import 'package:flutter/material.dart';
+import 'package:bebaralho/core/theme/theme.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:bebaralho/features/sorteador/controller/sorteador_provider.dart';
 import 'package:bebaralho/features/sorteador/presentation/pages/deck_selection_page.dart';
 import 'package:bebaralho/features/sorteador/presentation/pages/sorteador_page.dart';
+import 'package:bebaralho/models/partida_model.dart';
+import 'player_selection.dart';
 
-class DeckStartPage extends StatelessWidget {
+class DeckStartPage extends StatefulWidget {
   final String baralhoSelecionado;
 
   const DeckStartPage({super.key, required this.baralhoSelecionado});
 
   @override
-  Widget build(BuildContext context) {
-    final provider = Provider.of<SorteadorProvider>(context, listen: false);
-    provider.trocarBaralho(baralhoSelecionado);
+  State<DeckStartPage> createState() => _DeckStartPageState();
+}
 
-    void startGameWithAllCards() {
-      final allCards = provider.controller.getAllCards();
-      provider.updateSelectedCards(allCards);
+class _DeckStartPageState extends State<DeckStartPage> {
+  bool _iniciando = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      context
+          .read<SorteadorProvider>()
+          .trocarBaralho(widget.baralhoSelecionado);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<SorteadorProvider>();
+
+    Future<void> configurarJogadores() async {
+      final configuracao =
+          await Navigator.of(context).push<ConfiguracaoPartida>(
+        MaterialPageRoute(
+            builder: (_) => const PlayerSelectionPage(configurarPartida: true)),
+      );
+      if (!mounted || configuracao == null) return;
+      setState(() => provider.configuracao = configuracao);
+    }
+
+    Future<void> iniciarJogo() async {
+      if (_iniciando) return;
+      setState(() => _iniciando = true);
+      if (provider.configuracao == null) await configurarJogadores();
+      if (!context.mounted) return;
+      setState(() => _iniciando = false);
+      if (provider.configuracao == null) return;
+      provider.iniciarPartida(provider.configuracao!);
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const SorteadorPage()),
       );
@@ -26,13 +60,13 @@ class DeckStartPage extends StatelessWidget {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) =>
-              DeckSelectionPage(baralhoSelecionado: baralhoSelecionado),
+              DeckSelectionPage(baralhoSelecionado: widget.baralhoSelecionado),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFb0c0ca),
+      backgroundColor: PaletaAplicativo.fundo,
       body: Stack(
         children: [
           Column(
@@ -52,7 +86,7 @@ class DeckStartPage extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.25),
+                              color: Colors.black.withValues(alpha: 0.25),
                               blurRadius: 15,
                               offset: const Offset(0, 5),
                             ),
@@ -61,7 +95,7 @@ class DeckStartPage extends StatelessWidget {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(16.0),
                           child: Image.asset(
-                            'assets/capa-$baralhoSelecionado.png',
+                            'assets/capa-${widget.baralhoSelecionado}.png',
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return const Text(
@@ -77,15 +111,33 @@ class DeckStartPage extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          _buildActionButton(
-                            label: 'Mixar',
-                            onPressed: goToCardSelection,
+                          Expanded(
+                            child: _buildActionButton(
+                              label: 'Escolher cartas',
+                              onPressed: goToCardSelection,
+                            ),
                           ),
-                          _buildActionButton(
-                            label: 'Começar',
-                            onPressed: startGameWithAllCards,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildActionButton(
+                              label: 'Começar',
+                              onPressed: iniciarJogo,
+                            ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton.icon(
+                        onPressed: configurarJogadores,
+                        icon: const Icon(Icons.people_outline),
+                        label: Text(provider.configuracao == null
+                            ? 'Configurar jogadores'
+                            : '${provider.configuracao!.jogadores.length} jogadores · ajustar roda'),
+                      ),
+                      Text(
+                        '${provider.controller.cartasSelecionadas.length} de '
+                        '${provider.controller.cartas.length} cartas na partida',
+                        textAlign: TextAlign.center,
                       ),
                       const Spacer(flex: 2),
                     ],
@@ -104,12 +156,12 @@ class DeckStartPage extends StatelessWidget {
     return ElevatedButton(
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFFd4dbe0),
-        foregroundColor: const Color(0xFF333333),
+        backgroundColor: PaletaAplicativo.superficie,
+        foregroundColor: PaletaAplicativo.texto,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(30),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
         elevation: 5,
       ),
       child: Text(
@@ -124,7 +176,7 @@ class DeckStartPage extends StatelessWidget {
       clipper: WaveClipper(),
       child: Container(
         height: 150,
-        color: const Color(0xFFa2b4c0),
+        color: PaletaAplicativo.cabecalho,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 40, 16, 0),
           child: Row(
@@ -133,11 +185,6 @@ class DeckStartPage extends StatelessWidget {
             children: [
               IconButton(
                 icon: const Icon(Icons.menu, color: Colors.white, size: 30),
-                onPressed: () {},
-              ),
-              IconButton(
-                icon: const Icon(Icons.add_circle_outline,
-                    color: Colors.white, size: 30),
                 onPressed: () {},
               ),
             ],

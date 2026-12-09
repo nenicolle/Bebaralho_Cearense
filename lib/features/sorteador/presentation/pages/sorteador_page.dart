@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:bebaralho/core/theme/theme.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../controller/sorteador_provider.dart';
 import '../widgets/carta_widget.dart';
+import '../widgets/painel_partida.dart';
 import '../../../home/home_page.dart';
 
 class SorteadorPage extends StatefulWidget {
@@ -11,132 +13,283 @@ class SorteadorPage extends StatefulWidget {
   State<SorteadorPage> createState() => _SorteadorPageState();
 }
 
-class _SorteadorPageState extends State<SorteadorPage> {
-  @override
-  Widget build(BuildContext context) {
-    final provider = Provider.of<SorteadorProvider>(context);
+class _SorteadorPageState extends State<SorteadorPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _deslizamento = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  );
+  bool _cartaEmMovimento = false;
+  double _deslocamentoArrasto = 0;
+  double _inicioAnimacao = 0;
+  double _fimAnimacao = 0;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFb0c0ca),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              _buildCustomHeader(context),
-              Expanded(
-                child: GestureDetector(
-                  onHorizontalDragEnd: (details) {
-                    final velocity = details.primaryVelocity ?? 0;
-
-                    if (velocity < -100) {
-                      // Esquerda → próxima carta
-                      setState(() => provider.proximaCarta());
-                    } else if (velocity > 100) {
-                      // Direita → voltar carta
-                      setState(() => provider.voltarCarta());
-                    }
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Spacer(flex: 2),
-                        Container(
-                          width: 260,
-                          height: 390,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.25),
-                                blurRadius: 15,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16.0),
-                            child: CartaWidget(imagePath: provider.cartaAtual),
-                          ),
-                        ),
-                        const Spacer(flex: 1),
-                        const SizedBox(height: 20),
-                        const Text(
-                          'Deslize para os lados para navegar',
-                          style: TextStyle(
-                            color: Color(0xFF333333),
-                            fontSize: 16,
-                          ),
-                        ),
-                        const Spacer(flex: 2),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+  Future<void> _devolverCarta() async {
+    if (_cartaEmMovimento || _deslocamentoArrasto == 0) return;
+    setState(() {
+      _cartaEmMovimento = true;
+      _inicioAnimacao = _deslocamentoArrasto;
+      _fimAnimacao = 0;
+    });
+    try {
+      await _deslizamento.forward(from: 0).orCancel;
+    } on TickerCanceled {
+      // A animação é interrompida ao fechar a tela.
+    } finally {
+      _reiniciarMovimento();
+    }
   }
 
-  Widget _buildCustomHeader(BuildContext context) {
-    return ClipPath(
-      clipper: WaveClipper(),
-      child: Container(
-        height: 150,
-        color: const Color(0xFFa2b4c0),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 40, 16, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.menu, color: Colors.white, size: 30),
-                onPressed: () {
-                  // TODO: Lógica para abrir o menu
-                },
-              ),
-              IconButton(
-                icon:
-                    const Icon(Icons.arrow_back, color: Colors.white, size: 30),
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => const HomePage()),
-                  );
-                },
-              ),
-            ],
+  void _reiniciarMovimento() {
+    if (!mounted) return;
+    setState(() {
+      _cartaEmMovimento = false;
+      _deslocamentoArrasto = 0;
+      _inicioAnimacao = 0;
+      _fimAnimacao = 0;
+      _deslizamento.reset();
+    });
+  }
+
+  Future<void> _moverCarta(SorteadorProvider provider,
+      {bool voltar = false}) async {
+    if (_cartaEmMovimento ||
+        (voltar ? !provider.podeVoltarCarta : !provider.podeAvancar)) {
+      return;
+    }
+    setState(() {
+      _cartaEmMovimento = true;
+      _inicioAnimacao = _deslocamentoArrasto;
+      _fimAnimacao = voltar ? 1 : -1;
+    });
+    try {
+      await _deslizamento.forward(from: 0).orCancel;
+      if (!mounted) return;
+      if (voltar) {
+        provider.voltarCarta();
+      } else {
+        provider.proximaCarta();
+      }
+      if (!(provider.estado?.encerrada ?? provider.controller.jogoFinalizado)) {
+        setState(() {
+          _inicioAnimacao = voltar ? -1 : 1;
+          _fimAnimacao = 0;
+        });
+        await _deslizamento.forward(from: 0).orCancel;
+      }
+    } on TickerCanceled {
+      // A tela pode ser fechada enquanto a carta está em movimento.
+    } finally {
+      _reiniciarMovimento();
+    }
+  }
+
+  @override
+  void dispose() {
+    _deslizamento.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<SorteadorProvider>();
+    final controller = provider.controller;
+
+    return Scaffold(
+      backgroundColor: PaletaAplicativo.fundo,
+      appBar: AppBar(
+        title: const Text('Partida'),
+        backgroundColor: PaletaAplicativo.cabecalho,
+        actions: [
+          if (provider.estado != null)
+            PopupMenuButton<String>(
+              tooltip: 'Opções da partida',
+              onSelected: (opcao) {
+                final painel = PainelPartida(provider: provider);
+                if (opcao == 'efeitos') {
+                  painel.abrirEfeitos(context);
+                } else {
+                  painel.abrirParticipantes(context);
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                    value: 'efeitos', child: Text('Efeitos e cartas')),
+                PopupMenuItem(
+                    value: 'participantes', child: Text('Participantes')),
+              ],
+            ),
+        ],
+        leading: IconButton(
+          tooltip: 'Voltar ao início',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const HomePage()),
           ),
         ),
       ),
+      body: SafeArea(
+        child: !provider.emHistorico &&
+                (provider.estado?.encerrada ?? controller.jogoFinalizado)
+            ? GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: (_) => _deslocamentoArrasto = 0,
+                onHorizontalDragCancel: () => _deslocamentoArrasto = 0,
+                onHorizontalDragUpdate: (detalhes) =>
+                    _deslocamentoArrasto += detalhes.delta.dx,
+                onHorizontalDragEnd: (detalhes) {
+                  if (_deslocamentoArrasto > 80 ||
+                      (detalhes.primaryVelocity ?? 0) > 500) {
+                    provider.voltarCarta();
+                  }
+                  _deslocamentoArrasto = 0;
+                },
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_circle_outline, size: 64),
+                        const SizedBox(height: 16),
+                        Text(
+                          provider.estado?.motivoEncerramento ??
+                              'Todas as cartas foram jogadas',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 24, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          provider.estado?.vencedor != null
+                              ? 'Parabéns! A partida terminou por vitória.'
+                              : 'A partida terminou. Comece uma nova partida para jogar novamente com as cartas escolhidas.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 24),
+                        ElevatedButton(
+                          onPressed: provider.iniciarNovaPartida,
+                          child: const Text('Nova partida'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ))
+            : DecoratedBox(
+                decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [PaletaAplicativo.fundo, PaletaAplicativo.superficie],
+                )),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, area) => GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onHorizontalDragUpdate: (detalhes) {
+                            if (_cartaEmMovimento) return;
+                            if (detalhes.delta.dx < 0 &&
+                                    !provider.podeAvancar ||
+                                detalhes.delta.dx > 0 &&
+                                    !provider.podeVoltarCarta) {
+                              return;
+                            }
+                            final percurso = area.maxWidth + 24;
+                            setState(() {
+                              _deslocamentoArrasto = (_deslocamentoArrasto +
+                                      detalhes.delta.dx / percurso)
+                                  .clamp(-0.95, 0.95);
+                            });
+                          },
+                          onHorizontalDragCancel: _devolverCarta,
+                          onHorizontalDragEnd: (detalhes) {
+                            if (_cartaEmMovimento) return;
+                            if (provider.podeVoltarCarta &&
+                                (_deslocamentoArrasto > 0.22 ||
+                                    _deslocamentoArrasto > 0 &&
+                                        (detalhes.primaryVelocity ?? 0) >
+                                            500)) {
+                              _moverCarta(provider, voltar: true);
+                            } else if (provider.podeAvancar &&
+                                (_deslocamentoArrasto < -0.22 ||
+                                    (_deslocamentoArrasto < 0 &&
+                                        (detalhes.primaryVelocity ?? 0) <
+                                            -500))) {
+                              _moverCarta(provider);
+                            } else {
+                              _devolverCarta();
+                            }
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) => ClipRect(
+                                child: AnimatedBuilder(
+                                  animation: _deslizamento,
+                                  builder: (context, child) {
+                                    final progresso = Curves.easeInOutCubic
+                                        .transform(_deslizamento.value);
+                                    final offset = _cartaEmMovimento
+                                        ? _inicioAnimacao +
+                                            (_fimAnimacao - _inicioAnimacao) *
+                                                progresso
+                                        : _deslocamentoArrasto;
+                                    return Transform.translate(
+                                      offset: Offset(
+                                          offset * (constraints.maxWidth + 48),
+                                          0),
+                                      child: Transform.rotate(
+                                        angle: offset * 0.14,
+                                        child: child,
+                                      ),
+                                    );
+                                  },
+                                  child: Center(
+                                    child: AspectRatio(
+                                      aspectRatio: 2 / 3,
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: provider.cartaAtual.isEmpty
+                                            ? const Center(
+                                                child: Text(
+                                                    'Aguardando o próximo jogador'))
+                                            : CartaWidget(
+                                                caminhoImagem:
+                                                    provider.cartaAtual),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (provider.estado != null && !provider.emHistorico)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  maxHeight:
+                                      MediaQuery.sizeOf(context).height * 0.38),
+                              child: SingleChildScrollView(
+                                  child: PainelPartida(provider: provider)),
+                            ),
+                          Text(
+                              'Carta ${provider.numeroCartaExibida} de ${controller.cartasEmbaralhadas.length}'),
+                        ],
+                      ),
+                    ),
+                  ],
+                )),
+      ),
     );
   }
-}
-
-class WaveClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    var path = Path();
-    path.lineTo(0, size.height - 50);
-    var firstControlPoint = Offset(size.width / 4, size.height);
-    var firstEndPoint = Offset(size.width / 2.2, size.height - 30.0);
-    path.quadraticBezierTo(firstControlPoint.dx, firstControlPoint.dy,
-        firstEndPoint.dx, firstEndPoint.dy);
-    var secondControlPoint =
-        Offset(size.width - (size.width / 3.25), size.height - 65);
-    var secondEndPoint = Offset(size.width, size.height - 40);
-    path.quadraticBezierTo(secondControlPoint.dx, secondControlPoint.dy,
-        secondEndPoint.dx, secondEndPoint.dy);
-    path.lineTo(size.width, 0);
-    path.close();
-    return path;
-  }
-
-  @override
-  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

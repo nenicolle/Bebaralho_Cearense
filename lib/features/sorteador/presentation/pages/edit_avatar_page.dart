@@ -1,6 +1,7 @@
+import 'package:bebaralho/core/theme/theme.dart';
 // editar_avatar_modal.dart
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:bebaralho/models/player_model.dart';
 
 class EditarAvatarModal extends StatelessWidget {
@@ -28,7 +29,7 @@ class EditarAvatarModal extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.25),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -63,7 +64,7 @@ class EditarAvatarModal extends StatelessWidget {
                     child: CircleAvatar(
                       radius: 40,
                       backgroundImage: AssetImage(avatar),
-                      backgroundColor: Colors.grey.shade300,
+                      backgroundColor: PaletaAplicativo.superficie,
                     ),
                   );
                 },

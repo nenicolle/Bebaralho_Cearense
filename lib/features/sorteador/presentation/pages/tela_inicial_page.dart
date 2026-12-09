@@ -1,5 +1,6 @@
+import 'package:bebaralho/core/theme/theme.dart';
 //PAGINA DE SELEÇÃO DE CARTAS DO BARALHO
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:bebaralho/features/home/home_page.dart';
 import 'package:video_player/video_player.dart';
@@ -36,7 +37,7 @@ class _TelaInicialPageState extends State<TelaInicialPage> {
         _isVideoInitialized = true;
       });
     } catch (e) {
-      print('Erro ao carregar vídeo: $e');
+      debugPrint('Erro ao carregar vídeo: $e');
       setState(() {
         _hasError = true;
       });
@@ -65,7 +66,7 @@ class _TelaInicialPageState extends State<TelaInicialPage> {
         );
       },
       child: Scaffold(
-        backgroundColor: const Color.fromARGB(255, 43, 58, 80),
+        backgroundColor: PaletaAplicativo.fundo,
         body: Stack(
           children: [
             if (_hasError)
@@ -95,7 +96,7 @@ class _TelaInicialPageState extends State<TelaInicialPage> {
                     child: Text(
                       'ver. $_version',
                       style: const TextStyle(
-                        color: Color(0xFFCCCCCC),
+                        color: PaletaAplicativo.branco,
                         fontSize: 14,
                       ),
                     ),
@@ -109,7 +110,7 @@ class _TelaInicialPageState extends State<TelaInicialPage> {
                         'Toque para iniciar',
                         style: const TextStyle(
                           fontSize: 20,
-                          color: Color(0xFFCCCCCC),
+                          color: PaletaAplicativo.branco,
                           fontWeight: FontWeight.w500,
                         ),
                       ),

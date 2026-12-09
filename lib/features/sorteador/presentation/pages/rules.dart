@@ -1,5 +1,5 @@
 import 'package:bebaralho/features/sorteador/presentation/pages/sorteador_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RulesPage extends StatelessWidget {
   const RulesPage({super.key});

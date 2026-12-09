@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:bebaralho/core/theme/theme.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:bebaralho/features/sorteador/presentation/pages/deck_start_page.dart';
 import 'package:bebaralho/features/sorteador/presentation/pages/tela_inicial_page.dart';
 import 'package:bebaralho/features/sorteador/presentation/pages/player_selection.dart';
@@ -41,7 +42,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFc5d1d9),
+      backgroundColor: PaletaAplicativo.fundo,
       body: Stack(
         alignment: Alignment.topCenter,
         children: [
@@ -51,7 +52,7 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.only(
-                      top: 70, left: 24, right: 24, bottom: 24),
+                      top: 110, left: 24, right: 24, bottom: 24),
                   child: Column(
                     children: [
                       _buildDeckSection(context),
@@ -63,58 +64,75 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-
           Positioned(
-  top: 120,
-  child: Column(
-    children: [
-      if (player != null)
-        Text(
-          player!.nome,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
-        ),
-      const SizedBox(height: 8),
+            top: 120,
+            child: Column(
+              children: [
+                if (player != null)
+                  Text(
+                    player!.nome,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Material(
+                  color: Colors.white,
+                  elevation: 6,
+                  shadowColor: PaletaAplicativo.sombra,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(54),
+                    bottom: Radius.circular(24),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const PlayerSelectionPage(),
+                        ),
+                      );
 
-      SizedBox(
-        height: 90,
-        width: 90,
-        child: ElevatedButton(
-          onPressed: () async {
-            await Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const PlayerSelectionPage(),
-              ),
-            );
-
-            carregarPlayer();
-          },
-          style: ElevatedButton.styleFrom(
-            shape: const CircleBorder(),
-            backgroundColor: const Color(0xFFc5d1d9),
-            elevation: 8.0,
-            side: const BorderSide(color: Colors.white, width: 2),
-            padding: EdgeInsets.zero,
-          ),
-          child: ClipOval(
-            child: Container(
-              color: Colors.white,
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: player != null
-                    ? Image.asset(player!.avatar)
-                    : Image.asset('assets/profileImages/1.png'),
-              ),
+                      if (mounted) carregarPlayer();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 12),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 94,
+                            height: 94,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 4),
+                            ),
+                            child: ClipOval(
+                              child: Image.asset(
+                                player?.avatar ?? 'assets/profileImages/1.png',
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'jogadores',
+                            style: TextStyle(
+                              color: PaletaAplicativo.destaque,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-      ),
-    ],
-  ),
-),
         ],
       ),
     );
@@ -124,11 +142,11 @@ class _HomePageState extends State<HomePage> {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: const Color(0xFFd4dbe0),
+        color: PaletaAplicativo.superficie,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -167,8 +185,7 @@ class _HomePageState extends State<HomePage> {
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) =>
-                DeckStartPage(baralhoSelecionado: baralho),
+            builder: (_) => DeckStartPage(baralhoSelecionado: baralho),
           ),
         );
       },
@@ -176,11 +193,11 @@ class _HomePageState extends State<HomePage> {
         width: 90,
         height: 180,
         decoration: BoxDecoration(
-          color: const Color(0xFFa2b4c0),
+          color: PaletaAplicativo.cabecalho,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
+              color: Colors.black.withValues(alpha: 0.2),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -209,7 +226,7 @@ class _HomePageState extends State<HomePage> {
       clipper: WaveClipper(),
       child: Container(
         height: 200,
-        color: const Color(0xFFa2b4c0),
+        color: PaletaAplicativo.cabecalho,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 40, 16, 0),
           child: Row(
@@ -222,15 +239,9 @@ class _HomePageState extends State<HomePage> {
                 onPressed: () {
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(
-                        builder: (_) => const TelaInicialPage()),
+                    MaterialPageRoute(builder: (_) => const TelaInicialPage()),
                   );
                 },
-              ),
-              IconButton(
-                icon: const Icon(Icons.add_circle_outline,
-                    color: Colors.white, size: 30),
-                onPressed: () {},
               ),
             ],
           ),
@@ -249,12 +260,10 @@ class WaveClipper extends CustomClipper<Path> {
     var firstEndPoint = Offset(size.width / 2, size.height - 40);
     path.quadraticBezierTo(firstControlPoint.dx, firstControlPoint.dy,
         firstEndPoint.dx, firstEndPoint.dy);
-    var secondControlPoint =
-        Offset(size.width * 3 / 4, size.height - 80);
-    var secondEndPoint =
-        Offset(size.width, size.height - 120);
-    path.quadraticBezierTo(secondControlPoint.dx,
-        secondControlPoint.dy, secondEndPoint.dx, secondEndPoint.dy);
+    var secondControlPoint = Offset(size.width * 3 / 4, size.height - 80);
+    var secondEndPoint = Offset(size.width, size.height - 120);
+    path.quadraticBezierTo(secondControlPoint.dx, secondControlPoint.dy,
+        secondEndPoint.dx, secondEndPoint.dy);
     path.lineTo(size.width, 0);
     path.close();
     return path;

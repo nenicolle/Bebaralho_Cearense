@@ -1,5 +1,5 @@
-//PAGINA DE SELEÇÃO DE CARTAS DO BARALHO
-import 'package:flutter/material.dart';
+import 'package:bebaralho/core/theme/theme.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:bebaralho/features/sorteador/controller/sorteador_provider.dart';
 import 'package:bebaralho/features/sorteador/presentation/widgets/carta_widget.dart';
@@ -14,90 +14,133 @@ class DeckSelectionPage extends StatefulWidget {
 }
 
 class _DeckSelectionPageState extends State<DeckSelectionPage> {
-  late List<String> allCards;
-  late List<bool> selectedCards;
+  late final List<String> todasCartas;
+  late final Set<String> cartasSelecionadas;
 
   @override
   void initState() {
     super.initState();
-    final controller =
-        Provider.of<SorteadorProvider>(context, listen: false).controller;
+    final controller = context.read<SorteadorProvider>().controller;
     controller.trocarBaralho(widget.baralhoSelecionado);
-    allCards = controller.getAllCards();
-    selectedCards = allCards
-        .map((card) => controller.selectedCards.contains(card))
-        .toList();
+    todasCartas = controller.obterTodasCartas();
+    cartasSelecionadas = controller.cartasSelecionadas.toSet();
   }
 
-  void toggleCardSelection(int index) {
+  void alternarSelecaoCarta(String carta) {
     setState(() {
-      selectedCards[index] = !selectedCards[index];
+      if (!cartasSelecionadas.remove(carta)) cartasSelecionadas.add(carta);
     });
   }
 
-  void saveSelectedCards(BuildContext context) {
-    List<String> chosenCards = [];
-    for (int i = 0; i < allCards.length; i++) {
-      if (selectedCards[i]) {
-        chosenCards.add(allCards[i]);
-      }
-    }
-    Provider.of<SorteadorProvider>(
-      context,
-      listen: false,
-    ).updateSelectedCards(chosenCards);
+  void salvarSelecaoCartas() {
+    if (cartasSelecionadas.isEmpty) return;
+    context.read<SorteadorProvider>().atualizarCartasSelecionadas(
+          todasCartas.where(cartasSelecionadas.contains).toList(),
+        );
     Navigator.pop(context);
+  }
+
+  void ampliarCarta(String carta) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+                child: InteractiveViewer(
+                    child: CartaWidget(caminhoImagem: carta))),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Fechar'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFc5d1d9),
+      backgroundColor: PaletaAplicativo.fundo,
+      appBar: AppBar(
+        title: const Text('Escolher cartas'),
+        backgroundColor: PaletaAplicativo.cabecalho,
+      ),
       body: Column(
-        // Removido o Stack desnecessário que envolvia a Column
         children: [
-          _buildCustomHeader(context),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              'Toque para remover ou incluir uma carta na partida. '
+              'Segure para ampliar.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+          Wrap(
+            spacing: 16,
+            children: [
+              TextButton(
+                onPressed: () =>
+                    setState(() => cartasSelecionadas.addAll(todasCartas)),
+                child: const Text('Incluir todas'),
+              ),
+              TextButton(
+                onPressed: () => setState(cartasSelecionadas.clear),
+                child: const Text('Remover todas'),
+              ),
+            ],
+          ),
           Expanded(
             child: GridView.builder(
               padding: const EdgeInsets.all(16),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 0.7,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.65,
               ),
-              itemCount: allCards.length,
-              itemBuilder: (context, index) {
-                return GestureDetector(
-                  onTap: () => toggleCardSelection(index),
-                  // **CORREÇÃO 1: Padding para ajustar a largura da carta**
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        // Opcional: A sombra pode ficar aqui ou no CartaWidget
-                        // Para um efeito mais limpo, muitas vezes é melhor
-                        // ter a sombra e o arredondamento no mesmo widget.
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
+              itemCount: todasCartas.length,
+              itemBuilder: (context, indice) {
+                final carta = todasCartas[indice];
+                final incluida = cartasSelecionadas.contains(carta);
+                return Semantics(
+                  label: 'Carta ${indice + 1}',
+                  selected: incluida,
+                  button: true,
+                  child: InkWell(
+                    key: ValueKey('card-$indice'),
+                    onTap: () => alternarSelecaoCarta(carta),
+                    onLongPress: () => ampliarCarta(carta),
+                    borderRadius: BorderRadius.circular(12),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
                       child: Stack(
-                        fit: StackFit
-                            .expand, // Garante que o Stack preencha o Container
+                        fit: StackFit.expand,
                         children: [
-                          CartaWidget(imagePath: allCards[index]),
-                          if (!selectedCards[index])
-                            Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFc5d1d9).withOpacity(0.8),
-                                // **CORREÇÃO 2: Borda arredondada na camada escura**
-                                // Este valor deve ser o mesmo do seu CartaWidget.
+                          CartaWidget(caminhoImagem: carta, interativa: false),
+                          if (!incluida)
+                            ColoredBox(
+                                color: Colors.white.withValues(alpha: 0.8)),
+                          Positioned(
+                            top: 6,
+                            right: 6,
+                            child: Icon(
+                              incluida
+                                  ? Icons.check_circle
+                                  : Icons.remove_circle,
+                              color: incluida
+                                  ? PaletaAplicativo.destaque
+                                  : Colors.red,
+                            ),
+                          ),
+                          if (!incluida)
+                            const Center(
+                              child: Text(
+                                'Fora da partida',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontWeight: FontWeight.bold),
                               ),
                             ),
                         ],
@@ -110,37 +153,24 @@ class _DeckSelectionPageState extends State<DeckSelectionPage> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildCustomHeader(BuildContext context) {
-    return ClipPath(
-      clipper: WaveClipper(),
-      child: Container(
-        height: 150,
-        color: const Color(0xFFa2b4c0),
+      bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 40, 20, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 20, left: 80),
-                child: Text(
-                  'Seleção de cartas',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+              Text(
+                  '${cartasSelecionadas.length} de ${todasCartas.length} cartas na partida'),
+              if (cartasSelecionadas.isEmpty)
+                const Text('Escolha pelo menos uma carta para continuar.'),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed:
+                      cartasSelecionadas.isEmpty ? null : salvarSelecaoCartas,
+                  child: const Text('Usar seleção'),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.save,
-                    color: Color.fromARGB(255, 23, 49, 88), size: 30),
-                tooltip: 'Salvar Seleção',
-                onPressed: () => saveSelectedCards(context),
               ),
             ],
           ),
@@ -148,27 +178,4 @@ class _DeckSelectionPageState extends State<DeckSelectionPage> {
       ),
     );
   }
-}
-
-class WaveClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    var path = Path();
-    path.lineTo(0, size.height - 50);
-    var firstControlPoint = Offset(size.width / 4, size.height);
-    var firstEndPoint = Offset(size.width / 2.2, size.height - 30.0);
-    path.quadraticBezierTo(firstControlPoint.dx, firstControlPoint.dy,
-        firstEndPoint.dx, firstEndPoint.dy);
-    var secondControlPoint =
-        Offset(size.width - (size.width / 3.25), size.height - 65);
-    var secondEndPoint = Offset(size.width, size.height - 40);
-    path.quadraticBezierTo(secondControlPoint.dx, secondControlPoint.dy,
-        secondEndPoint.dx, secondEndPoint.dy);
-    path.lineTo(size.width, 0);
-    path.close();
-    return path;
-  }
-
-  @override
-  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

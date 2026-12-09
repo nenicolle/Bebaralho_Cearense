@@ -1,73 +1,70 @@
+import 'dart:math';
+import 'package:bebaralho/models/carta_model.dart';
+import '../provider/carta_provider.dart';
+
 class SorteadorController {
-  final Map<String, int> baralhos = {
-    'bebaralho-cearense': 97,
-    'hipoteticamente': 80,
-    'bebaralho-br': 77,
-  };
-
-  late List<String> cartas;
-  late List<String> cartasEmbaralhadas;
-  int cartaAtualIndex = 0;
-  List<String> selectedCards = [];
+  final CartaProvider catalogo;
+  final Random? aleatorio;
   String baralhoAtual = 'bebaralho-cearense';
-
-  SorteadorController() {
-    _loadCartas(baralhoAtual);
-    selectedCards = List.from(cartas);
+  List<String> _selecionadas = [];
+  List<String> _monte = [];
+  int cartaAtualIndex = 0;
+  SorteadorController({CartaProvider? catalogo, this.aleatorio})
+      : catalogo = catalogo ?? CartaProvider.carregado {
+    _selecionadas =
+        this.catalogo.baralhos[baralhoAtual]!.map((carta) => carta.id).toList();
     embaralharCartas();
   }
-
-  void _loadCartas(String baralho) {
-    final int numCartas = baralhos[baralho] ?? 50;
-    if (baralho == 'bebaralho-cearense') {
-      cartas = List.generate(numCartas, (i) => 'assets/$baralho/${i + 1}.jpg');
-    } else if (baralho == 'bebaralho-br') {
-      cartas = List.generate(numCartas, (i) => 'assets/$baralho/${i + 1}.png');
-    } else {
-      cartas = List.generate(numCartas, (i) => 'assets/$baralho/${i + 1}.png');
-    }
-    print('Cartas carregadas para $baralho: $cartas');
-  }
-
-  List<String> getAllCards() {
-    return List.from(cartas);
-  }
+  Map<String, int> get baralhos =>
+      catalogo.baralhos.map((chave, cartas) => MapEntry(chave, cartas.length));
+  List<String> get cartas =>
+      catalogo.baralhos[baralhoAtual]!.map((carta) => carta.imagem).toList();
+  List<String> get cartasSelecionadas =>
+      _selecionadas.map((id) => catalogo.porId(id).imagem).toList();
+  List<String> get idsSelecionados => List.unmodifiable(_selecionadas);
+  List<String> get cartasEmbaralhadas =>
+      _monte.map((id) => catalogo.porId(id).imagem).toList();
+  int get restantes => _monte.length - cartaAtualIndex;
+  List<String> obterTodasCartas() => cartas;
+  bool get jogoFinalizado => cartaAtualIndex >= _monte.length;
+  String get cartaAtual =>
+      jogoFinalizado ? '' : catalogo.porId(_monte[cartaAtualIndex]).imagem;
 
   void trocarBaralho(String novoBaralho) {
-    if (baralhos.containsKey(novoBaralho)) {
-      baralhoAtual = novoBaralho;
-      _loadCartas(novoBaralho);
-      updateSelectedCards(List.from(cartas));
+    if (novoBaralho == baralhoAtual) return;
+    if (!catalogo.baralhos.containsKey(novoBaralho)) {
+      throw ArgumentError('Baralho desconhecido.');
     }
+    baralhoAtual = novoBaralho;
+    selecionarIds(
+        catalogo.baralhos[novoBaralho]!.map((carta) => carta.id).toList());
   }
 
-  void updateSelectedCards(List<String> chosenCards) {
-    selectedCards = List.from(chosenCards);
-    if (selectedCards.isEmpty) {
-      selectedCards = List.from(cartas);
+  void atualizarCartasSelecionadas(List<String> imagens) => selecionarIds(
+      imagens.map((imagem) => catalogo.porImagem(imagem).id).toList());
+  void selecionarIds(List<String> identificadores, {bool embaralhar = true}) {
+    if (identificadores.isEmpty) {
+      throw ArgumentError('Escolha pelo menos uma carta para a partida.');
     }
-    embaralharCartas();
+    for (final id in identificadores) {
+      if (catalogo.porId(id).baralhoId != baralhoAtual) {
+        throw ArgumentError('Carta de outro baralho.');
+      }
+    }
+    _selecionadas = identificadores.toSet().toList();
+    embaralharCartas(embaralhar: embaralhar);
   }
 
-  void embaralharCartas() {
-    cartasEmbaralhadas = List.from(selectedCards)..shuffle();
+  void embaralharCartas({bool embaralhar = true}) {
+    _monte = List.of(_selecionadas);
+    if (embaralhar) _monte.shuffle(aleatorio);
     cartaAtualIndex = 0;
   }
 
   void proximaCarta() {
-    cartaAtualIndex++;
-    if (cartaAtualIndex >= cartasEmbaralhadas.length) {
-      embaralharCartas();
-    }
+    if (!jogoFinalizado) cartaAtualIndex++;
   }
 
-  void voltarCarta() {
-    if (cartaAtualIndex > 0) {
-      cartaAtualIndex--;
-    }
-  }
-
-  String get cartaAtual => cartasEmbaralhadas.isNotEmpty
-      ? cartasEmbaralhadas[cartaAtualIndex]
-      : 'assets/$baralhoAtual/1.png'; // Fallback para evitar erros
+  CartaModel? comprarProximaCarta() =>
+      jogoFinalizado ? null : catalogo.porId(_monte[cartaAtualIndex++]);
 }
